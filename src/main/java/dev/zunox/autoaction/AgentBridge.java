@@ -158,6 +158,23 @@ public final class AgentBridge {
             }
         }
         state.add("nearbyBlocks", nearbyBlocks);
+        JsonArray nearbyPlayers = new JsonArray();
+        boolean playerNearby = false;
+        for (var otherPlayer : client.level.players()) {
+            if (otherPlayer == client.player) continue;
+            double distance = client.player.distanceTo(otherPlayer);
+            if (distance > 32.0) continue;
+            JsonObject observedPlayer = new JsonObject();
+            observedPlayer.addProperty("name", otherPlayer.getGameProfile().getName());
+            observedPlayer.addProperty("distance", distance);
+            observedPlayer.addProperty("x", otherPlayer.getX());
+            observedPlayer.addProperty("y", otherPlayer.getY());
+            observedPlayer.addProperty("z", otherPlayer.getZ());
+            nearbyPlayers.add(observedPlayer);
+            if (distance <= 12.0) playerNearby = true;
+        }
+        state.add("nearbyPlayers", nearbyPlayers);
+        state.addProperty("playerNearby", playerNearby);
         state.addProperty("onGround", client.player.onGround());
         state.addProperty("onFire", client.player.isOnFire());
         state.addProperty("inWater", client.player.isInWater());
