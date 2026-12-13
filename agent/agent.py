@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 from progression import plan_progression
 from pathfinding import plan_local_path, keys_for_step
+from recipes import plan_crafting
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak"}
 BRIDGE_HOST = "127.0.0.1"
@@ -161,6 +162,9 @@ class ExperienceMemory:
         clean_name = str(name).strip()
         if not clean_name or len(clean_name) > 64:
             raise ValueError("Waypoint name must contain 1 to 64 characters")
+        if str(dimension) == "current":
+            observation = self.load_last_observation() or {}
+            dimension = observation.get("dimension", "unknown")
         self.db.execute(
             "INSERT INTO waypoints(name,dimension,x,y,z,updated_at) VALUES(?,?,?,?,?,?) "
             "ON CONFLICT(name) DO UPDATE SET dimension=excluded.dimension,x=excluded.x,"
@@ -305,6 +309,8 @@ def main():
                         help="Save a named waypoint in the local SQLite memory")
     parser.add_argument("--list-waypoints", action="store_true",
                         help="List saved waypoints")
+    parser.add_argument("--plan-craft", nargs=2, metavar=("ITEM_ID", "COUNT"),
+                        help="Print a deterministic recipe/material plan; does not execute crafting")
     parser.add_argument("--memory-file", default=None)
     args = parser.parse_args()
 
@@ -316,13 +322,23 @@ def main():
     memory = ExperienceMemory(memory_path)
     if args.save_waypoint:
         name, x, y, z = args.save_waypoint
-        memory.save_waypoint(name, "unknown", float(x), float(y), float(z))
+        memory.save_waypoint(name, "current", float(x), float(y), float(z))
         print("Waypoint gespeichert:", name, x, y, z)
     if args.list_waypoints:
         for waypoint in memory.list_waypoints():
             print("Waypoint:", waypoint)
         if not memory.list_waypoints():
             print("Keine gespeicherten Waypoints.")
+        memory.close()
+        return
+    if args.plan_craft:
+        item_id, count = args.plan_craft
+        try:
+            plan = plan_crafting(item_id, count, [])
+        except ValueError as exc:
+            memory.close()
+            raise SystemExit(str(exc))
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
         memory.close()
         return
     if args.clear_task:
