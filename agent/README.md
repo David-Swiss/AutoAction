@@ -39,4 +39,4 @@ Nur Loopback-Verbindungen sind möglich. Der Token darf nicht veröffentlicht od
 
 ## Grenzen dieses ersten Prototyps
 
-Die Beobachtung enthält aktuell nur Spielerdaten, noch keine Blockkarte oder Bildschirmbilder. Das Modell kann deshalb noch keine verlässliche Navigation, Minenplanung oder Hinderniserkennung leisten. Diese Datenaufnahme und ein echter Navigationsplaner sind die nächsten Ausbauschritte. Ingame-Tests sind vor einem Release erforderlich.
+Die Beobachtung enthält Spielerdaten und eine kleine lokale Blockübersicht (5×3×5 Blöcke). Das reicht für einfache lokale Bewegungsentscheidungen, aber noch nicht für zuverlässige Langstrecken-Navigation, Minenplanung oder vollständige Hinderniserkennung. Dafür braucht es als nächste Ausbaustufe eine größere, effizient aktualisierte Weltkarte und einen separaten Pfadplaner. Ingame-Tests sind vor einem Release erforderlich.
