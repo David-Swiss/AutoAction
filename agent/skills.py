@@ -78,11 +78,18 @@ def evaluate_skill_tree(state, economy_mode="unknown", economy_features=None):
     has_armor = any(isinstance(entry, dict) and entry.get("id", "minecraft:air") != "minecraft:air"
                     for entry in armor)
     held = str(state.get("heldItem", ""))
-    hotbar_weapons = any(
-        isinstance(entry, dict) and int(entry.get("slot", 99)) < 9
-        and any(weapon in str(entry.get("id", "")) for weapon in ("_sword", "_axe", "trident"))
-        for entry in inventory
-    )
+    hotbar_weapons = False
+    for entry in inventory:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            in_hotbar = int(entry.get("slot", 99)) < 9
+        except (TypeError, ValueError):
+            in_hotbar = False
+        if in_hotbar and any(weapon in str(entry.get("id", ""))
+                             for weapon in ("_sword", "_axe", "trident")):
+            hotbar_weapons = True
+            break
     if hotbar_weapons or any(weapon in held for weapon in ("_sword", "_axe", "trident")):
         unlocked.add("combat_basics")
     if "combat_basics" in unlocked and "minecraft:shield" in ids and has_armor:
