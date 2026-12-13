@@ -1,9 +1,12 @@
 package dev.zunox.autoaction;
 
+import com.google.gson.JsonObject;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public final class AutoActionScreen extends Screen {
@@ -12,104 +15,196 @@ public final class AutoActionScreen extends Screen {
     private static final int PANEL_ALT = 0xF018263D;
     private static final int NEON = 0xFF65FF9A;
     private static final int MUTED = 0xFF91A4B8;
+    private static final int WHITE = 0xFFF1F5FA;
+
     private AutoActionModules.Category selected = AutoActionModules.Category.NAVIGATION;
-    private int modulePage;
+    private int categoryOffset;
+    private int moduleOffset;
+    private List<AutoActionModules.Category> categories = List.of();
     private List<AutoActionModules.Module> visibleModules = List.of();
-    private int pageCount = 1;
 
     public AutoActionScreen() { super(Component.literal("AutoAction")); }
+
+    private int panelWidth() { return Math.max(300, Math.min(780, width - 24)); }
+    private int panelHeight() { return Math.max(220, Math.min(430, height - 24)); }
+    private int left() { return (width - panelWidth()) / 2; }
+    private int top() { return (height - panelHeight()) / 2; }
+    private int categoryRows() { return Math.max(3, (panelHeight() - 142) / 31); }
+    private int moduleRows() { return Math.max(2, (panelHeight() - 178) / 52); }
 
     @Override
     protected void init() {
         clearWidgets();
-        int left = Math.max(18, (width - 520) / 2);
-        int top = Math.max(18, (height - 330) / 2);
-        int panelLeft = left + 150;
+        categories = List.of(AutoActionModules.Category.values());
+        categoryOffset = Math.max(0, Math.min(categoryOffset, Math.max(0, categories.size() - categoryRows())));
+        int left = left();
+        int top = top();
+        int width = panelWidth();
+        int height = panelHeight();
+        int sidebarWidth = Math.max(104, Math.min(150, width / 5));
+        int mainX = left + sidebarWidth + 18;
+        int mainWidth = width - sidebarWidth - 36;
+        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int sideX = mainX + moduleWidth + 12;
+        int sideWidth = Math.max(105, left + width - sideX - 14);
 
-        int tabIndex = 0;
-        for (AutoActionModules.Category category : AutoActionModules.Category.values()) {
-            final AutoActionModules.Category target = category;
-            addRenderableWidget(Button.builder(Component.literal(categoryLabel(category)), button -> {
-                selected = target;
-                modulePage = 0;
-                refreshControls();
-            }).bounds(left + 10, top + 62 + tabIndex * 30, 130, 24).build());
-            tabIndex++;
+        int rows = categoryRows();
+        for (int i = 0; i < rows && categoryOffset + i < categories.size(); i++) {
+            AutoActionModules.Category category = categories.get(categoryOffset + i);
+            addRenderableWidget(Button.builder(Component.literal(categoryLabel(category)),
+                    button -> { selected = category; moduleOffset = 0; rebuildWidgets(); })
+                    .bounds(left + 10, top + 58 + i * 31, sidebarWidth - 16, 24).build());
         }
 
         visibleModules = AutoActionModules.all().values().stream()
                 .filter(module -> module.category() == selected).toList();
-        pageCount = Math.max(1, (visibleModules.size() + 3) / 4);
-        modulePage = Math.max(0, Math.min(modulePage, pageCount - 1));
-        int start = modulePage * 4;
-        int end = Math.min(visibleModules.size(), start + 4);
-        for (int i = start; i < end; i++) {
-            AutoActionModules.Module module = visibleModules.get(i);
-            int y = top + 68 + (i - start) * 43;
+        moduleOffset = Math.max(0, Math.min(moduleOffset, Math.max(0, visibleModules.size() - moduleRows())));
+        int moduleCount = moduleRows();
+        for (int i = 0; i < moduleCount && moduleOffset + i < visibleModules.size(); i++) {
+            AutoActionModules.Module module = visibleModules.get(moduleOffset + i);
+            int y = top + 82 + i * 52;
             addRenderableWidget(Button.builder(
-                    Component.literal(module.name() + (AutoActionModules.enabled(module.id()) ? "  ON" : "  OFF")),
-                    button -> {
-                        AutoActionModules.toggle(module.id());
-                        rebuildWidgets();
-                    }).bounds(panelLeft + 16, y, 318, 25).build());
-        }
-        if (pageCount > 1) {
-            addRenderableWidget(Button.builder(Component.literal("<"), button -> {
-                modulePage = Math.max(0, modulePage - 1);
-                refreshControls();
-            }).bounds(panelLeft + 16, top + 244, 58, 22).build());
-            addRenderableWidget(Button.builder(Component.literal(">"), button -> {
-                modulePage = Math.min(pageCount - 1, modulePage + 1);
-                refreshControls();
-            }).bounds(panelLeft + 276, top + 244, 58, 22).build());
+                    Component.literal(module.name() + (AutoActionModules.enabled(module.id()) ? "   ON" : "   OFF")),
+                    button -> { AutoActionModules.toggle(module.id()); rebuildWidgets(); })
+                    .bounds(mainX, y, moduleWidth, 25).build());
         }
 
         addRenderableWidget(Button.builder(Component.literal("ALLE STOPPEN"), button -> {
             for (String id : AutoActionModules.all().keySet()) AutoActionModules.setEnabled(id, false);
             rebuildWidgets();
-        }).bounds(panelLeft + 16, top + 276, 150, 24).build());
+        }).bounds(mainX, top + height - 43, Math.min(130, moduleWidth), 25).build());
         addRenderableWidget(Button.builder(Component.literal("SCHLIESSEN"), button -> onClose())
-                .bounds(panelLeft + 190, top + 276, 144, 24).build());
+                .bounds(left + width - 126, top + height - 43, 112, 25).build());
     }
-
-    private void refreshControls() { clearWidgets(); init(); }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, width, height, 0x99000000);
-        int left = Math.max(18, (width - 520) / 2);
-        int top = Math.max(18, (height - 330) / 2);
-        graphics.fill(left, top, left + 520, top + 330, BG);
-        graphics.fill(left, top, left + 520, top + 3, NEON);
-        graphics.fill(left + 8, top + 48, left + 142, top + 314, PANEL_ALT);
-        graphics.fill(left + 150, top + 48, left + 512, top + 314, PANEL);
+        int left = left(), top = top(), width = panelWidth(), height = panelHeight();
+        int sidebarWidth = Math.max(104, Math.min(150, width / 5));
+        int mainX = left + sidebarWidth + 18;
+        int mainWidth = width - sidebarWidth - 36;
+        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int sideX = mainX + moduleWidth + 12;
+
+        graphics.fill(0, 0, this.width, this.height, 0xA9000000);
+        graphics.fill(left, top, left + width, top + height, BG);
+        graphics.fill(left, top, left + width, top + 3, NEON);
+        graphics.fill(left + 8, top + 48, left + sidebarWidth, top + height - 54, PANEL_ALT);
+        graphics.fill(mainX - 8, top + 48, sideX - 6, top + height - 54, PANEL);
+        graphics.fill(sideX, top + 48, left + width - 10, top + height - 54, PANEL_ALT);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        int left = Math.max(18, (width - 520) / 2);
-        int top = Math.max(18, (height - 330) / 2);
-        graphics.text(font, "AUTOACTION", left + 18, top + 14, 0xFFFFFFFF, false);
-        graphics.text(font, "CLIENT CONTROL CENTER  /  26.3", left + 166, top + 18, NEON, false);
-        graphics.text(font, "MODULES", left + 18, top + 54, MUTED, false);
-        graphics.text(font, categoryLabel(selected).toUpperCase(), left + 166, top + 54, NEON, false);
+        int left = left(), top = top(), width = panelWidth(), height = panelHeight();
+        int sidebarWidth = Math.max(104, Math.min(150, width / 5));
+        int mainX = left + sidebarWidth + 18;
+        int mainWidth = width - sidebarWidth - 36;
+        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int sideX = mainX + moduleWidth + 12;
+
+        graphics.text(font, "AUTOACTION", left + 18, top + 14, WHITE, false);
+        graphics.text(font, "CONTROL CENTER  /  LIVE", left + 150, top + 17, NEON, false);
         int active = 0;
-        for (String id : AutoActionModules.all().keySet()) {
-            if (AutoActionModules.enabled(id)) active++;
-        }
-        graphics.text(font, active + " AKTIV  /  " + AutoActionModules.all().size() + " MODULE", left + 166, top + 36, MUTED, false);
+        for (String id : AutoActionModules.all().keySet()) if (AutoActionModules.enabled(id)) active++;
+        graphics.text(font, active + " AKTIV  /  " + AutoActionModules.all().size() + " MODULE", left + width - 190, top + 17, MUTED, false);
+        graphics.text(font, "KATEGORIEN  ↕", left + 16, top + 51, MUTED, false);
+        graphics.text(font, categoryLabel(selected).toUpperCase(), mainX, top + 54, NEON, false);
+        graphics.text(font, "MODULE  ↕", mainX, top + 68, MUTED, false);
+
         for (int i = 0; i < visibleModules.size(); i++) {
-            int pageStart = modulePage * 4;
-            if (i < pageStart || i >= pageStart + 4) continue;
+            if (i < moduleOffset || i >= moduleOffset + moduleRows()) continue;
             AutoActionModules.Module module = visibleModules.get(i);
-            int rowY = top + 68 + (i - pageStart) * 43;
-            graphics.text(font, module.description(), left + 166, rowY + 27, MUTED, false);
+            int y = top + 110 + (i - moduleOffset) * 52;
+            graphics.text(font, trim(module.description(), Math.max(18, moduleWidth / 5)),
+                    mainX + 2, y, MUTED, false);
         }
-        if (pageCount > 1) {
-            graphics.text(font, (modulePage + 1) + " / " + pageCount, left + 330, top + 250, MUTED, false);
+
+        JsonObject state = AgentBridge.dashboardState();
+        JsonObject status = AgentBridge.dashboardStatus();
+        boolean inWorld = state.has("inWorld") && state.get("inWorld").getAsBoolean();
+        String mode = text(status, "mode", text(state, "economyMode", "unbekannt"));
+        String server = text(state, "serverId", "Kein Server");
+        graphics.text(font, "LIVE-STATUS", sideX + 10, top + 55, NEON, false);
+        graphics.text(font, inWorld ? "WELT VERBUNDEN" : "WARTET AUF WELT", sideX + 10, top + 76,
+                inWorld ? NEON : MUTED, false);
+        graphics.text(font, trim(server, 27), sideX + 10, top + 94, WHITE, false);
+        graphics.text(font, "KI-SCHRITT", sideX + 10, top + 122, NEON, false);
+        drawLines(graphics, text(status, "step", "Noch kein Agent-Schritt"), sideX + 10, top + 140, 17, 2, sideX);
+        graphics.text(font, "AKTION", sideX + 10, top + 180, NEON, false);
+        graphics.text(font, trim(text(status, "action", "Wartet auf Agent"), 30), sideX + 10, top + 198, WHITE, false);
+        graphics.text(font, "KURZBEGRÜNDUNG", sideX + 10, top + 222, NEON, false);
+        drawLines(graphics, text(status, "reason", "Sobald der Agent arbeitet, erscheint hier die Schritt-Zusammenfassung."),
+                sideX + 10, top + 240, 16, 3, sideX);
+
+        if ("economy".equalsIgnoreCase(mode)) {
+            graphics.text(font, "WIRTSCHAFT", sideX + 10, top + height - 104, NEON, false);
+            graphics.text(font, "Kontostand: " + trim(text(status, "balance", text(state, "balanceMessage", "unbekannt")), 24),
+                    sideX + 10, top + height - 84, WHITE, false);
+            graphics.text(font, "AH " + feature(status, "ah") + "  SHOP " + feature(status, "shop"),
+                    sideX + 10, top + height - 66, MUTED, false);
+            graphics.text(font, "BALTOP " + feature(status, "baltop"), sideX + 10, top + height - 49, MUTED, false);
+        } else {
+            graphics.text(font, "SURVIVAL", sideX + 10, top + height - 104, NEON, false);
+            graphics.text(font, "Leben: " + number(state, "health") + "   Hunger: " + number(state, "hunger"),
+                    sideX + 10, top + height - 82, WHITE, false);
+            graphics.text(font, "Position: " + coordinate(state, "x") + " / " + coordinate(state, "y")
+                    + " / " + coordinate(state, "z"), sideX + 10, top + height - 62, MUTED, false);
         }
-        graphics.text(font, "ALT GR  •  MENU", left + 18, top + 306, MUTED, false);
+
+        graphics.text(font, "ALT GR  •  SCROLLEN ZUM NAVIGIEREN", left + 16, top + height - 25, MUTED, false);
+    }
+
+    private void drawLines(GuiGraphicsExtractor graphics, String value, int x, int y, int lineHeight, int maxLines, int rightEdge) {
+        int maxChars = Math.max(12, (rightEdge - x - 12) / 6);
+        String remaining = value == null ? "" : value;
+        for (int i = 0; i < maxLines && !remaining.isEmpty(); i++) {
+            String line = remaining.length() > maxChars ? remaining.substring(0, maxChars) : remaining;
+            graphics.text(font, line, x, y + i * lineHeight, WHITE, false);
+            remaining = remaining.length() > line.length() ? remaining.substring(line.length()).stripLeading() : "";
+        }
+    }
+
+    private static String text(JsonObject object, String key, String fallback) {
+        try { return object != null && object.has(key) ? object.get(key).getAsString() : fallback; }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+    private static String number(JsonObject object, String key) {
+        try { return object != null && object.has(key) ? String.format(java.util.Locale.ROOT, "%.1f", object.get(key).getAsDouble()) : "--"; }
+        catch (RuntimeException ignored) { return "--"; }
+    }
+    private static String coordinate(JsonObject object, String key) {
+        try { return object != null && object.has(key) ? String.format(java.util.Locale.ROOT, "%.0f", object.get(key).getAsDouble()) : "--"; }
+        catch (RuntimeException ignored) { return "--"; }
+    }
+    private static String feature(JsonObject status, String key) {
+        String value = text(status, key, "offen");
+        return switch (value) { case "available" -> "OK"; case "unavailable" -> "NEIN"; case "unknown" -> "?"; default -> "…"; };
+    }
+    private static String trim(String value, int max) {
+        if (value == null) return "";
+        return value.length() <= max ? value : value.substring(0, Math.max(0, max - 1)) + "…";
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        int left = left(), top = top();
+        int sidebarWidth = Math.max(104, Math.min(150, panelWidth() / 5));
+        int mainX = left + sidebarWidth + 18;
+        if (mouseX >= left && mouseX <= left + sidebarWidth && mouseY >= top + 48 && mouseY <= top + panelHeight() - 50) {
+            int max = Math.max(0, categories.size() - categoryRows());
+            categoryOffset = Math.max(0, Math.min(max, categoryOffset - (int) Math.signum(verticalAmount)));
+            rebuildWidgets();
+            return true;
+        }
+        if (mouseX >= mainX - 8 && mouseX <= left + panelWidth() - 10) {
+            int max = Math.max(0, visibleModules.size() - moduleRows());
+            moduleOffset = Math.max(0, Math.min(max, moduleOffset - (int) Math.signum(verticalAmount)));
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     private static String categoryLabel(AutoActionModules.Category category) {
@@ -126,11 +221,6 @@ public final class AutoActionScreen extends Screen {
         };
     }
 
-    @Override
-    public void onClose() {
-        net.minecraft.client.Minecraft.getInstance().gui.setScreen(null);
-    }
-
-    @Override
-    public boolean isPauseScreen() { return false; }
+    @Override public void onClose() { net.minecraft.client.Minecraft.getInstance().gui.setScreen(null); }
+    @Override public boolean isPauseScreen() { return false; }
 }
