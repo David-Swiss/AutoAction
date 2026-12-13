@@ -26,7 +26,8 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 | Crafting und Smelting | Implementiert – teilweise | Deterministische Rezept-/Materialplanung vorhanden; GUI-Ausführung und Ofensteuerung fehlen. |
 | Automatische Inventarverwaltung | Geplant | Sortieren, Transfer, Platzmanagement und Item-Prioritäten fehlen. |
 | AutoSell | Implementiert – teilweise | Python-Agent verarbeitet klar betitelte Sell-GUIs und prüft Transfers; keine konfigurierbare Item-Whitelist und noch keine In-Game-Tests. |
-| Elytra- und Boots-Navigation | Geplant | Steuerung, Start/Landung, Hindernis- und Wasserwegplanung fehlen. |
+| Elytra- und Boots-Navigation | Geplant | UI-Einträge sind als geplant markiert; Steuerung, Start/Landung, Hindernis- und Wasserwegplanung fehlen. |
+| HUD-Overlays | Geplant | Koordinaten-, Keystrokes- und FPS-Overlays sind derzeit nur als geplante UI-Einträge vorhanden. |
 | Farming | Implementiert – teilweise | Sichtbare reife Standardfeldfrüchte werden erkannt und geerntet; Wiederbepflanzung erfolgt mit passenden Samen aus der Hotbar. Lagerung fehlt; In-Game-Test ausstehend. |
 | Lagerverwaltung | Geplant | Kisten erkennen, Items zuordnen und Lagerbestände verwalten fehlen. |
 | Höhlen-, Biom- und Struktur-Erkundung | Geplant | Langstrecken-Erkundung und systematische Kartierung fehlen. |
