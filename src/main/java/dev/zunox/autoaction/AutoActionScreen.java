@@ -27,7 +27,7 @@ public final class AutoActionScreen extends Screen {
             final AutoActionModules.Category target = category;
             addRenderableWidget(Button.builder(Component.literal(categoryLabel(category)), button -> {
                 selected = target;
-                rebuildWidgets();
+                refreshControls();
             }).bounds(left + 10, top + 62 + tabIndex * 30, 130, 24).build());
             tabIndex++;
         }
@@ -52,10 +52,10 @@ public final class AutoActionScreen extends Screen {
                 .bounds(panelLeft + 190, top + 276, 144, 24).build());
     }
 
-    private void rebuildWidgets() { init(); }
+    private void refreshControls() { clearWidgets(); init(); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, height, 0x99000000);
         int left = Math.max(18, (width - 520) / 2);
         int top = Math.max(18, (height - 330) / 2);
@@ -63,12 +63,18 @@ public final class AutoActionScreen extends Screen {
         graphics.fill(left, top, left + 520, top + 3, NEON);
         graphics.fill(left + 8, top + 48, left + 142, top + 314, PANEL_ALT);
         graphics.fill(left + 150, top + 48, left + 512, top + 314, PANEL);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        int left = Math.max(18, (width - 520) / 2);
+        int top = Math.max(18, (height - 330) / 2);
         graphics.text(font, "AUTOACTION", left + 18, top + 14, 0xFFFFFFFF, false);
         graphics.text(font, "CLIENT CONTROL CENTER  /  26.3", left + 166, top + 18, NEON, false);
         graphics.text(font, "MODULES", left + 18, top + 54, MUTED, false);
         graphics.text(font, categoryLabel(selected).toUpperCase(), left + 166, top + 54, NEON, false);
         graphics.text(font, "ALT GR  •  MENU", left + 18, top + 306, MUTED, false);
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     private static String categoryLabel(AutoActionModules.Category category) {
