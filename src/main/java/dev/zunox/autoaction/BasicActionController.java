@@ -15,6 +15,11 @@ public final class BasicActionController {
             return;
         }
 
+        if (PlayerProximityMonitor.shouldPauseAutomation()) {
+            release(client);
+            return;
+        }
+
         // Stop mining when the scanner detects gravel that could fall nearby.
         boolean mine = AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining();
         boolean use = AutoActionModules.enabled("auto_right_click")
