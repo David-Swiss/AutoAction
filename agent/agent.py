@@ -130,6 +130,9 @@ def ask_local_model(ollama_url, model, state, knowledge, memories):
         "Du bist der vorsichtige Bewegungsplaner einer Minecraft-Client-Mod. "
         "Du darfst ausschließlich kurze Bewegungsentscheidungen treffen. "
         "Keine Angriffe, kein Minen, keine Items, kein Crafting, kein Chat und keine Befehle. "
+        "Nutze nearbyBlocks als relative Blockkarte: dx/dy/dz beziehen sich auf den Spieler. "
+        "Gehe nicht in Lava, Flüssigkeiten, Feuer, feste Hindernisse oder unerkundete Abgründe. "
+        "Ein kleiner Scan beweist niemals, dass ein längerer Weg sicher ist. "
         "Erfinde keine Weltinformationen. Bei Unsicherheit oder Gefahr: anhalten."
     )
     context = {
@@ -139,6 +142,9 @@ def ask_local_model(ollama_url, model, state, knowledge, memories):
         "ausgabeformat": {"keys": ["forward"], "ticks": 1},
         "erlaubte_tasten": sorted(ALLOWED_KEYS),
         "regeln": [
+            "Prüfe nearbyBlocks vor jeder Bewegungsentscheidung; dx/dy/dz sind relative Positionen.",
+            "Vermeide Lava, Feuer, Flüssigkeiten und erkennbare feste Hindernisse.",
+            "Die lokale Blockkarte ist begrenzt; plane niemals einen langen Weg daraus.",
             "Nur keys und ticks zurückgeben.",
             "Maximal 4 Ticks pro Entscheidung.",
             "Bei niedriger Gesundheit, fehlendem Boden oder Unsicherheit anhalten.",
