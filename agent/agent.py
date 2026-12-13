@@ -669,7 +669,12 @@ def main():
         print("Keine gespeicherte Navigationsaufgabe. Der Agent verwendet den lokalen Bewegungsplaner.")
     try:
         while True:
-            observation = request_bridge(token, {"type": "observe"})
+            try:
+                observation = request_bridge(token, {"type": "observe"})
+            except OSError as exc:
+                print("Warte auf Minecraft-Bridge:", exc)
+                time.sleep(2)
+                continue
             if not observation.get("ok"):
                 print("Bridge:", observation.get("error", "unbekannter Fehler"))
                 time.sleep(2)
