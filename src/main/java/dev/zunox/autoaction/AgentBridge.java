@@ -96,7 +96,7 @@ public final class AgentBridge {
         state.addProperty("health", client.player.getHealth());
         state.addProperty("hunger", client.player.getFoodData().getFoodLevel());
         state.addProperty("saturation", client.player.getFoodData().getSaturationLevel());
-        state.addProperty("selectedSlot", client.player.getInventory().selected);
+        state.addProperty("selectedSlot", client.player.getInventory().getSelectedSlot());
         JsonArray inventory = new JsonArray();
         for (int slot = 0; slot < client.player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = client.player.getInventory().getItem(slot);
@@ -105,7 +105,7 @@ public final class AgentBridge {
             item.addProperty("slot", slot);
             item.addProperty("name", stack.getHoverName().getString());
             item.addProperty("count", stack.getCount());
-            FoodProperties food = stack.getFoodProperties(client.player);
+            FoodProperties food = stack.get(DataComponents.FOOD);
             item.addProperty("edible", food != null);
             if (food != null) {
                 item.addProperty("nutrition", food.nutrition());
