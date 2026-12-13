@@ -5,11 +5,18 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.Set;
 
 /** Eats suitable food from the hotbar when hunger is low. */
 public final class AutoEatController {
     private static final int HUNGER_THRESHOLD = 16;
-    private static final int EAT_TICKS = 36;
+    private static final int EAT_TICKS = 32;
+    private static final Set<String> UNSAFE_FOOD = Set.of(
+            "minecraft:rotten_flesh", "minecraft:poisonous_potato", "minecraft:spider_eye",
+            "minecraft:fermented_spider_eye", "minecraft:pufferfish", "minecraft:chorus_fruit",
+            "minecraft:suspicious_stew"
+    );
     private static int remainingUseTicks;
     private static int originalSlot = -1;
 
@@ -50,6 +57,8 @@ public final class AutoEatController {
             ItemStack stack = inventory.getItem(slot);
             FoodProperties food = stack.get(DataComponents.FOOD);
             if (stack.isEmpty() || food == null) continue;
+            String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            if (UNSAFE_FOOD.contains(itemId)) continue;
             double score = food.nutrition() * 2.0 + food.saturation();
             if (score > bestScore) {
                 bestScore = score;
