@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "scope": "Minecraft Java general knowledge; informational context only",
+  "movement_safety": {
+    "principles": [
+      "Bevorzuge Stillstand, wenn die Beobachtung keine sichere Richtung belegt.",
+      "Kurze Bewegungsaktionen sind besser als lange unüberwachte Eingaben.",
+      "Bewege dich nicht weiter, wenn Gesundheit niedrig ist oder Bodenkontakt fehlt.",
+      "Eine lokale Position allein beweist nicht, dass der Weg vor dem Spieler frei ist.",
+      "Die aktuelle Bridge liefert noch keine vollständige Weltkarte, Inventar-, Rezept- oder Blockdaten."
+    ],
+    "known_limitations": [
+      "Keine zuverlässige Hindernis- oder Abgrund-Erkennung durch den Python-Agenten.",
+      "Keine Langstrecken-Navigation oder Wegfindung.",
+      "Keine Interaktion mit Blöcken, Inventar, Crafting oder Menüs."
+    ]
+  },
+  "progression_reference": [
+    {"stage": "start", "goal": "Grundausrüstung und Nahrung", "requires_observation": ["inventory", "nearby_blocks", "health", "hunger"]},
+    {"stage": "overworld", "goal": "Ressourcen und sichere Ausrüstung", "requires_observation": ["world_map", "inventory", "recipes", "hazards"]},
+    {"stage": "nether_prep", "goal": "Portalvorbereitung", "requires_observation": ["inventory", "crafting", "portal_state"]},
+    {"stage": "nether", "goal": "Dimension erkunden und benötigte Ressourcen finden", "requires_observation": ["dimension_map", "inventory", "mob_threats", "hazards"]},
+    {"stage": "end_prep", "goal": "Endportal finden und vorbereiten", "requires_observation": ["stronghold_map", "inventory", "portal_state"]},
+    {"stage": "end", "goal": "Enddimension erkunden", "requires_observation": ["world_map", "health", "inventory", "entity_state"]}
+  ],
+  "learning_policy": {
+    "store_observed_outcomes_only": true,
+    "do_not_claim_unobserved_success": true,
+    "separate_general_knowledge_from_world_observations": true,
+    "keep_memory_local": true
+  }
+}
