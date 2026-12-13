@@ -20,7 +20,7 @@ public final class AutoFishingController {
     private AutoFishingController() {}
 
     public static void tick(Minecraft client) {
-        if (!AutoActionModules.enabled("auto_fishing")) {
+        if (!AutoActionModules.enabled("auto_fishing") || AutoActionModules.enabled("auto_eat")) {
             reset(client);
             return;
         }
