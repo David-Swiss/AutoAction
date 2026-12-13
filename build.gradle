@@ -12,6 +12,11 @@ dependencies {
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") { expand "version": project.version }
+    from("agent") {
+        include "*.py"
+        include "knowledge.json"
+        into "autoaction/agent"
+    }
 }
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
