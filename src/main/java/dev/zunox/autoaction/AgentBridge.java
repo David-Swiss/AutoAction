@@ -44,7 +44,7 @@ public final class AgentBridge {
     private static final Path TOKEN_FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("autoaction-agent.token");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use");
+    private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use", "attack");
     private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<GuiClick> GUI_CLICKS = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
@@ -57,6 +57,8 @@ public final class AgentBridge {
     private static Thread serverThread;
     private static Set<String> activeKeys = Set.of();
     private static int activeTicks;
+    private static Float activeYaw;
+    private static Float activePitch;
     private static int blockScanCooldown;
     private static JsonArray cachedNearbyBlocks = new JsonArray();
 
@@ -92,6 +94,8 @@ public final class AgentBridge {
         CHAT_COMMANDS.clear();
         activeKeys = Set.of();
         activeTicks = 0;
+        activeYaw = null;
+        activePitch = null;
     }
 
     public static void tick(Minecraft client) {
@@ -319,9 +323,15 @@ public final class AgentBridge {
         while ((command = COMMANDS.poll()) != null) {
             activeKeys = command.keys();
             activeTicks = command.ticks();
+            activeYaw = command.yaw();
+            activePitch = command.pitch();
         }
 
         if (activeTicks > 0) {
+            if (activeYaw != null && activePitch != null) {
+                client.player.setYRot(activeYaw);
+                client.player.setXRot(activePitch);
+            }
             apply(client, activeKeys);
             activeTicks--;
         } else {
@@ -339,6 +349,7 @@ public final class AgentBridge {
         client.options.keyShift.setDown(keys.contains("sneak"));
         client.options.keySprint.setDown(keys.contains("sprint"));
         client.options.keyUse.setDown(keys.contains("use"));
+        client.options.keyAttack.setDown(keys.contains("attack"));
     }
 
     private static void release(Minecraft client) {
@@ -350,6 +361,7 @@ public final class AgentBridge {
         client.options.keyShift.setDown(false);
         client.options.keySprint.setDown(false);
         client.options.keyUse.setDown(false);
+        client.options.keyAttack.setDown(false);
     }
 
     private static void serve() {
@@ -466,7 +478,15 @@ public final class AgentBridge {
                 }
                 int ticks = request.has("ticks") ? request.get("ticks").getAsInt() : 1;
                 ticks = Math.max(1, Math.min(10, ticks));
-                COMMANDS.offer(new AgentCommand(Set.copyOf(keys), ticks));
+                Float yaw = request.has("yaw") ? request.get("yaw").getAsFloat() : null;
+                Float pitch = request.has("pitch") ? request.get("pitch").getAsFloat() : null;
+                if ((yaw == null) != (pitch == null)
+                        || (yaw != null && (!Float.isFinite(yaw) || !Float.isFinite(pitch)
+                        || pitch < -90.0f || pitch > 90.0f))) {
+                    write(writer, error("invalid_look_target"));
+                    return;
+                }
+                COMMANDS.offer(new AgentCommand(Set.copyOf(keys), ticks, yaw, pitch));
                 JsonObject response = new JsonObject();
                 response.addProperty("ok", true);
                 response.addProperty("queued", true);
@@ -509,6 +529,6 @@ public final class AgentBridge {
         return created;
     }
 
-    private record AgentCommand(Set<String> keys, int ticks) {}
+    private record AgentCommand(Set<String> keys, int ticks, Float yaw, Float pitch) {}
     private record GuiClick(int containerId, int slot, int button) {}
 }
