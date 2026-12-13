@@ -15,7 +15,7 @@ public final class AutoActionModules {
         register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);
         register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
         register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
-        register("auto_mine", "AutoMine", "Hold the normal mining action", Category.PLAYER);
+        register("auto_mine", "AutoMine", "Selects a suitable hotbar tool and targets directly visible nearby ores", Category.PLAYER);
         register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
         register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
         register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
