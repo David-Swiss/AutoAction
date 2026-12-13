@@ -18,13 +18,13 @@ class RecipePlannerTests(unittest.TestCase):
         plan = plan_crafting("minecraft:iron_pickaxe", 1, {
             "minecraft:stick": 2,
             "minecraft:raw_iron": 3,
-            "minecraft:cobblestone": 0,
+            "minecraft:coal": 1,
+            "minecraft:cobblestone": 8,
         })
-        self.assertFalse(plan["ready_to_craft"])
+        self.assertTrue(plan["ready_to_craft"])
         self.assertEqual(plan["smelt_steps"][0]["item"], "minecraft:iron_ingot")
-        self.assertEqual(
-            plan["smelt_steps"][0]["missing_inputs"].get("minecraft:raw_iron", 0), 0
-        )
+        self.assertEqual(plan["smelt_steps"][0]["batches"], 3)
+        self.assertEqual(plan["smelt_steps"][0]["fuel_count"], 1)
 
     def test_uses_existing_inventory_before_planning(self):
         plan = plan_crafting("minecraft:crafting_table", 1, {
