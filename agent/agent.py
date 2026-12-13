@@ -77,10 +77,19 @@ def click_container_slot(token, state, slot, button=0):
 
 
 
-def sell_menu_transfer_plan(state):
-    """Move ordinary inventory stacks into empty center slots of an observed chest menu."""
+def is_sell_menu(state):
+    """Require a clearly named sell GUI so ordinary chests/shops are never auto-emptied."""
     menu = state.get("menu", {}) if isinstance(state, dict) else {}
     if not isinstance(menu, dict) or not menu.get("open"):
+        return False
+    title = str(menu.get("title", "")).lower()
+    return any(term in title for term in ("sell", "verkauf", "verkaufen"))
+
+
+def sell_menu_transfer_plan(state):
+    """Move ordinary inventory stacks into empty center slots of an observed sell menu."""
+    menu = state.get("menu", {}) if isinstance(state, dict) else {}
+    if not is_sell_menu(state):
         return []
     slots = menu.get("slots", [])
     if not isinstance(slots, list) or len(slots) < 63:
@@ -650,7 +659,7 @@ def main():
             state = observation.get("state", {})
             if isinstance(state, dict) and state.get("inWorld"):
                 memory.record_observation(state)
-            if args.auto_sell and isinstance(state, dict) and state.get("menu", {}).get("open"):
+            if (args.auto_sell or state.get("autoSellEnabled", False)) and is_sell_menu(state):
                 print("[AutoSell]", execute_sell_menu(token, state))
                 time.sleep(max(0.5, min(5.0, args.interval)))
                 continue
