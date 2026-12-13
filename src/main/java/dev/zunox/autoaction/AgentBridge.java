@@ -196,11 +196,11 @@ public final class AgentBridge {
         state.addProperty("inWater", client.player.isInWater());
         state.addProperty("airSupply", client.player.getAirSupply());
         state.addProperty("dimension", client.level.dimension().toString());
-        state.addProperty("gameTime", client.level.getDayTime());
+        state.addProperty("gameTime", client.level.getLevelData().getDayTime());
         state.addProperty("raining", client.level.isRaining());
         state.addProperty("thundering", client.level.isThundering());
-        state.addProperty("biome", client.level.getBiome(client.player.blockPosition())
-                .unwrapKey().map(key -> key.location().toString()).orElse("unknown"));
+        state.addProperty("biome", String.valueOf(BuiltInRegistries.BIOME.getKey(
+                client.level.getBiome(client.player.blockPosition()).value())));
 
         JsonArray nearbyEntities = new JsonArray();
         for (var entity : client.level.getEntitiesOfClass(
