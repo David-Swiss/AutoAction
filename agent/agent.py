@@ -515,7 +515,7 @@ def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
 
 def mob_combat_decision(state, unlocked_skills):
     """Attack only nearby hostile Minecraft mobs; never target players or passive mobs."""
-    if "combat_basics" not in set(unlocked_skills or []):
+    if not state.get("mobCombatEnabled", False) or "combat_basics" not in set(unlocked_skills or []):
         return None
     if (state.get("playerNearby") or state.get("onFire") or not state.get("onGround", False)
             or float(state.get("health", 0) or 0) <= 8
@@ -669,7 +669,8 @@ def main():
                 pending_balance_server = None
             # Probe common read-only server economy interfaces once per server.
             feature_status = memory.server_feature_statuses(server_id)
-            for command in ("ah", "shop", "baltop"):
+            economy_assistant_enabled = bool(state.get("economyAssistantEnabled", False))
+            for command in (("ah", "shop", "baltop") if economy_assistant_enabled else ()):
                 if command not in feature_status:
                     result = inspect_economy_command(token, server_id, command, memory)
                     feature_status[command] = result["status"]
@@ -700,7 +701,8 @@ def main():
                     for entry in progression["missing"]
                 ) or "keine fehlenden Inventar-Voraussetzungen erkannt"
                 print(f'[Fortschritt] {progression["goal"]} | {missing_text} | Wirtschaft: {profile["mode"]}')
-                print("[Skill-Tree] Freigeschaltet:", ", ".join(skill_tree["unlocked"]))
+                if state.get("skillTreeEnabled", False):
+                    print("[Skill-Tree] Freigeschaltet:", ", ".join(skill_tree["unlocked"]))
                 last_progress_signature = progress_signature
 
             current_position = position_of(state)
