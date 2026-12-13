@@ -165,7 +165,7 @@ public final class AgentBridge {
             double distance = client.player.distanceTo(otherPlayer);
             if (distance > 32.0) continue;
             JsonObject observedPlayer = new JsonObject();
-            observedPlayer.addProperty("name", otherPlayer.getGameProfile().getName());
+            observedPlayer.addProperty("name", otherPlayer.getName().getString());
             observedPlayer.addProperty("distance", distance);
             observedPlayer.addProperty("x", otherPlayer.getX());
             observedPlayer.addProperty("y", otherPlayer.getY());
