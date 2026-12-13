@@ -24,12 +24,12 @@ public final class AutoActionScreen extends Screen {
 
     public AutoActionScreen() { super(Component.literal("AutoAction")); }
 
-    private int panelWidth() { return Math.max(260, Math.min(780, width - 24)); }
-    private int panelHeight() { return Math.max(200, Math.min(430, height - 24)); }
+    private int panelWidth() { return Math.max(1, Math.min(780, width - 16)); }
+    private int panelHeight() { return Math.max(1, Math.min(500, height - 16)); }
     private int left() { return (width - panelWidth()) / 2; }
     private int top() { return (height - panelHeight()) / 2; }
-    private int categoryRows() { return Math.max(3, (panelHeight() - 142) / 31); }
-    private int moduleRows() { return Math.max(2, (panelHeight() - 178) / 52); }
+    private int categoryRows() { return Math.max(1, (panelHeight() - 142) / 31); }
+    private int moduleRows() { return Math.max(1, (panelHeight() - 178) / 52); }
 
     @Override
     protected void init() {
@@ -43,7 +43,7 @@ public final class AutoActionScreen extends Screen {
         int sidebarWidth = Math.max(104, Math.min(150, width / 5));
         int mainX = left + sidebarWidth + 18;
         int mainWidth = width - sidebarWidth - 36;
-        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int moduleWidth = Math.max(90, Math.min(360, (mainWidth * 56) / 100));
         int sideX = mainX + moduleWidth + 12;
         int sideWidth = Math.max(105, left + width - sideX - 14);
 
@@ -82,7 +82,7 @@ public final class AutoActionScreen extends Screen {
         int sidebarWidth = Math.max(104, Math.min(150, width / 5));
         int mainX = left + sidebarWidth + 18;
         int mainWidth = width - sidebarWidth - 36;
-        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int moduleWidth = Math.max(90, Math.min(360, (mainWidth * 56) / 100));
         int sideX = mainX + moduleWidth + 12;
 
         graphics.fill(0, 0, this.width, this.height, 0xA9000000);
@@ -190,13 +190,17 @@ public final class AutoActionScreen extends Screen {
         int mainX = left + sidebarWidth + 18;
         if (mouseX >= left && mouseX <= left + sidebarWidth && mouseY >= top + 48 && mouseY <= top + panelHeight() - 50) {
             int max = Math.max(0, categories.size() - categoryRows());
-            categoryOffset = Math.max(0, Math.min(max, categoryOffset - (int) Math.signum(verticalAmount)));
+            categoryOffset = Math.max(0, Math.min(max, categoryOffset - (int) Math.signum(verticalAmount * 2.0)));
             rebuildWidgets();
             return true;
         }
-        if (mouseX >= mainX - 8 && mouseX <= left + panelWidth() - 10) {
+        int sidebarWidthForScroll = Math.max(104, Math.min(150, panelWidth() / 5));
+        int moduleLeft = left + sidebarWidthForScroll + 10;
+        int moduleRight = left + panelWidth() - 150;
+        if (mouseX >= moduleLeft && mouseX <= Math.max(moduleLeft, moduleRight)
+                && mouseY >= top + 76 && mouseY <= top + panelHeight() - 50) {
             int max = Math.max(0, visibleModules.size() - moduleRows());
-            moduleOffset = Math.max(0, Math.min(max, moduleOffset - (int) Math.signum(verticalAmount)));
+            moduleOffset = Math.max(0, Math.min(max, moduleOffset - (int) Math.signum(verticalAmount * 2.0)));
             rebuildWidgets();
             return true;
         }
