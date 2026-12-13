@@ -105,6 +105,7 @@ public final class AgentBridge {
             JsonObject item = new JsonObject();
             item.addProperty("slot", slot);
             item.addProperty("name", stack.getHoverName().getString());
+            item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
             item.addProperty("count", stack.getCount());
             FoodProperties food = stack.get(DataComponents.FOOD);
             item.addProperty("edible", food != null);
@@ -119,6 +120,19 @@ public final class AgentBridge {
             inventory.add(item);
         }
         state.add("inventory", inventory);
+        JsonArray armor = new JsonArray();
+        for (ItemStack stack : client.player.getInventory().armor) {
+            JsonObject piece = new JsonObject();
+            piece.addProperty("id", stack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            piece.addProperty("damageable", stack.isDamageableItem());
+            if (stack.isDamageableItem()) {
+                piece.addProperty("durabilityPercent", Math.max(0, 100 * (stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage()));
+            }
+            armor.add(piece);
+        }
+        state.add("armor", armor);
+        ItemStack selectedStack = client.player.getMainHandItem();
+        state.addProperty("heldItem", selectedStack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString());
 
         // Compact local perception window. Only loaded client-world blocks are observed.
         JsonArray nearbyBlocks = new JsonArray();
