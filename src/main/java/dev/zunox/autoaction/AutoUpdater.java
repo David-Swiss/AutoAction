@@ -107,6 +107,10 @@ public final class AutoUpdater {
             status = "Version " + remoteVersion + " geladen – Neustart zum Installieren";
         } catch (java.net.http.HttpTimeoutException exception) {
             status = "Update-Server antwortet nicht";
+        } catch (IOException exception) {
+            status = exception.getMessage() != null && exception.getMessage().contains("HTTP 404")
+                    ? "Noch keine Release-Version veröffentlicht" : "Updater: " + safeMessage(exception);
+            appendLog(status);
         } catch (Exception exception) {
             status = "Updater: " + safeMessage(exception);
             appendLog(status);
