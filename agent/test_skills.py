@@ -11,6 +11,7 @@ class SkillTreeTests(unittest.TestCase):
             "heldItem": "minecraft:iron_sword",
             "inventory": [
                 {"id": "minecraft:iron_sword", "slot": 0, "count": 1},
+                {"id": "minecraft:shield", "slot": 2, "count": 1},
                 {"id": "minecraft:bread", "slot": 1, "count": 8, "edible": True},
             ],
             "armor": [{"id": "minecraft:iron_chestplate"}],
