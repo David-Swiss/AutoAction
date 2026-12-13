@@ -4,6 +4,19 @@ from progression import plan_progression
 
 
 class ProgressionPlannerTests(unittest.TestCase):
+    def test_economy_mode_changes_strategy_without_inventing_prices(self):
+        state = {"inWorld": True, "dimension": "minecraft:overworld", "inventory": [],
+                 "economyMode": "economy", "economyFeatures": {"ah": "available", "shop": "available"}}
+        plan = plan_progression(state)
+        self.assertEqual(plan["strategy"], "economy")
+        self.assertIn("compare observed market", plan["economyFocus"])
+        self.assertEqual(plan["marketInterfaces"]["shop"], "available")
+
+    def test_no_economy_keeps_survival_strategy(self):
+        state = {"inWorld": True, "dimension": "minecraft:overworld", "inventory": [],
+                 "economyMode": "no_economy"}
+        self.assertEqual(plan_progression(state)["strategy"], "survival")
+
     def test_waits_until_player_is_in_world(self):
         self.assertEqual(
             plan_progression({})["stage"],
