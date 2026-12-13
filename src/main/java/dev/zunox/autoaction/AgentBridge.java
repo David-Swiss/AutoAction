@@ -47,6 +47,7 @@ public final class AgentBridge {
     private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use");
     private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<GuiClick> GUI_CLICKS = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
 
     private static volatile boolean running;
     private static volatile String token;
@@ -81,6 +82,7 @@ public final class AgentBridge {
         }
         COMMANDS.clear();
         GUI_CLICKS.clear();
+        GUI_CLOSES.clear();
         activeKeys = Set.of();
         activeTicks = 0;
     }
@@ -257,6 +259,14 @@ public final class AgentBridge {
         state.add("nearbyEntities", nearbyEntities);
         latestState = state;
 
+        Integer closeContainerId;
+        while ((closeContainerId = GUI_CLOSES.poll()) != null) {
+            if (AutoActionModules.enabled("ai_agent") && client.player.containerMenu != client.player.inventoryMenu
+                    && client.player.containerMenu.containerId == closeContainerId) {
+                client.player.closeContainer();
+            }
+        }
+
         GuiClick guiClick;
         while ((guiClick = GUI_CLICKS.poll()) != null) {
             if (AutoActionModules.enabled("ai_agent") && client.gui.screen() != null
@@ -367,6 +377,23 @@ public final class AgentBridge {
                 JsonObject response = new JsonObject();
                 response.addProperty("ok", true);
                 response.add("state", latestState.deepCopy());
+                write(writer, response);
+                return;
+            }
+            if ("close_container".equals(type)) {
+                if (!AutoActionModules.enabled("ai_agent")) {
+                    write(writer, error("agent_module_disabled"));
+                    return;
+                }
+                int containerId = request.has("containerId") ? request.get("containerId").getAsInt() : -1;
+                if (containerId < 0) {
+                    write(writer, error("invalid_container_close"));
+                    return;
+                }
+                GUI_CLOSES.offer(containerId);
+                JsonObject response = new JsonObject();
+                response.addProperty("ok", true);
+                response.addProperty("queued", true);
                 write(writer, response);
                 return;
             }
