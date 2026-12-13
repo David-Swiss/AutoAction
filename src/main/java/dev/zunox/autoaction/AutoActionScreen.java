@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class AutoActionScreen extends Screen {
@@ -25,8 +24,8 @@ public final class AutoActionScreen extends Screen {
 
     public AutoActionScreen() { super(Component.literal("AutoAction")); }
 
-    private int panelWidth() { return Math.max(300, Math.min(780, width - 24)); }
-    private int panelHeight() { return Math.max(220, Math.min(430, height - 24)); }
+    private int panelWidth() { return Math.max(260, Math.min(780, width - 24)); }
+    private int panelHeight() { return Math.max(200, Math.min(430, height - 24)); }
     private int left() { return (width - panelWidth()) / 2; }
     private int top() { return (height - panelHeight()) / 2; }
     private int categoryRows() { return Math.max(3, (panelHeight() - 142) / 31); }
@@ -131,12 +130,12 @@ public final class AutoActionScreen extends Screen {
                 inWorld ? NEON : MUTED, false);
         graphics.text(font, trim(server, 27), sideX + 10, top + 94, WHITE, false);
         graphics.text(font, "KI-SCHRITT", sideX + 10, top + 122, NEON, false);
-        drawLines(graphics, text(status, "step", "Noch kein Agent-Schritt"), sideX + 10, top + 140, 17, 2, sideX);
+        drawLines(graphics, text(status, "step", "Noch kein Agent-Schritt"), sideX + 10, top + 140, 17, 2, left + width - 10);
         graphics.text(font, "AKTION", sideX + 10, top + 180, NEON, false);
         graphics.text(font, trim(text(status, "action", "Wartet auf Agent"), 30), sideX + 10, top + 198, WHITE, false);
         graphics.text(font, "KURZBEGRÜNDUNG", sideX + 10, top + 222, NEON, false);
         drawLines(graphics, text(status, "reason", "Sobald der Agent arbeitet, erscheint hier die Schritt-Zusammenfassung."),
-                sideX + 10, top + 240, 16, 3, sideX);
+                sideX + 10, top + 240, 16, 3, left + width - 10);
 
         if ("economy".equalsIgnoreCase(mode)) {
             graphics.text(font, "WIRTSCHAFT", sideX + 10, top + height - 104, NEON, false);
