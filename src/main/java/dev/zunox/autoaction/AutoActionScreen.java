@@ -94,6 +94,9 @@ public final class AutoActionScreen extends Screen {
             case NAVIGATION -> "Navigation";
             case MOVEMENT -> "Movement";
             case INVENTORY -> "Inventory";
+            case ECONOMY -> "Economy";
+            case COMBAT -> "Combat";
+            case PROGRESSION -> "Skill Tree";
             case HUD -> "HUD";
             case SAFETY -> "Safety";
         };
