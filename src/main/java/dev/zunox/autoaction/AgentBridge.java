@@ -50,6 +50,7 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
     private static volatile String latestBalanceMessage = "";
+    private static volatile String latestSkillStatus = "Warte auf Skill-Tree-Agent";
     private static volatile JsonObject latestAgentStatus = new JsonObject();
 
     private static volatile boolean running;
@@ -64,6 +65,8 @@ public final class AgentBridge {
     private static JsonArray cachedNearbyBlocks = new JsonArray();
 
     private AgentBridge() {}
+
+    public static String skillStatus() { return latestSkillStatus; }
 
     public static void recordBalanceMessage(String message) {
         if (message != null && !message.isBlank()) latestBalanceMessage = message.length() > 300 ? message.substring(0, 300) : message;
@@ -261,6 +264,7 @@ public final class AgentBridge {
         }
         state.addProperty("serverId", serverId);
         state.addProperty("balanceMessage", latestBalanceMessage);
+        state.addProperty("skillStatus", latestSkillStatus);
         state.addProperty("gameTime", client.level.getGameTime());
         state.addProperty("raining", client.level.isRaining());
         state.addProperty("thundering", client.level.isThundering());
