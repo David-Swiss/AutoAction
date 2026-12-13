@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from progression import plan_progression
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak"}
 BRIDGE_HOST = "127.0.0.1"
@@ -204,6 +205,7 @@ def main():
     previous_state = None
     previous_action = {"keys": [], "ticks": 1}
     last_model_error = 0.0
+    last_progress_signature = None
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
@@ -221,6 +223,20 @@ def main():
                 previous_position = None
                 time.sleep(1)
                 continue
+
+            progression = plan_progression(state)
+            progress_signature = (
+                progression["stage"],
+                tuple((entry["id"], entry["missing"]) for entry in progression["missing"]),
+                progression["ready"],
+            )
+            if progress_signature != last_progress_signature:
+                missing_text = ", ".join(
+                    f'{entry["label"]}: {entry["missing"]} fehlen'
+                    for entry in progression["missing"]
+                ) or "keine fehlenden Inventar-Voraussetzungen erkannt"
+                print(f'[Fortschritt] {progression["goal"]} | {missing_text}')
+                last_progress_signature = progress_signature
 
             current_position = position_of(state)
             if previous_state is not None:
