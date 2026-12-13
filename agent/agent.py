@@ -790,6 +790,24 @@ def main():
             except (TypeError, ValueError):
                 decision = {"keys": [], "ticks": 1}
 
+            action_name = decision.get("target") or (" + ".join(decision.get("keys", [])) if decision.get("keys") else "Warten / Beobachten")
+            reason = ("Nahes feindliches Mob-Ziel erkannt; Sicherheitsregeln und Ausrüstung geprüft."
+                      if decision.get("target") else progression.get("economyFocus", progression.get("goal", "Situation beobachten")))
+            dashboard_status = {
+                "mode": profile["mode"],
+                "step": progression.get("goal", "Welt beobachten"),
+                "action": action_name,
+                "reason": reason,
+                "balance": profile.get("message") or state.get("balanceMessage") or "Noch nicht verfügbar",
+                "ah": feature_status.get("ah", "not_checked"),
+                "shop": feature_status.get("shop", "not_checked"),
+                "baltop": feature_status.get("baltop", "not_checked"),
+            }
+            try:
+                request_bridge(token, {"type": "agent_status", "status": dashboard_status})
+            except OSError:
+                pass
+
             action_payload = {"type": "action", "keys": decision["keys"], "ticks": decision["ticks"]}
             if "yaw" in decision and "pitch" in decision:
                 action_payload.update({"yaw": decision["yaw"], "pitch": decision["pitch"]})
