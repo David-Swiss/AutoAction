@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message)
+                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision)
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -15,13 +15,32 @@ class AgentDecisionTests(unittest.TestCase):
         self.assertEqual(classify_economy_message("Unknown command: /bal"), "no_economy")
         self.assertEqual(classify_economy_message(""), "unknown")
 
-    def test_server_economy_profile_persists(self):
+    def test_server_economy_profile_and_features_persist(self):
         with tempfile.TemporaryDirectory() as directory:
             memory = ExperienceMemory(Path(directory) / "memory.sqlite")
             memory.save_server_economy("play.example.net", "economy", "Balance: $10")
+            memory.save_server_feature("play.example.net", "ah", "available",
+                                       {"title": "Auction House", "sampleItems": []})
             self.assertEqual(memory.get_server_economy("play.example.net"),
                              {"mode": "economy", "message": "Balance: $10"})
+            self.assertEqual(memory.get_server_feature("play.example.net", "ah")["status"], "available")
+            self.assertEqual(memory.server_feature_statuses("play.example.net"), {"ah": "available"})
             memory.close()
+
+    def test_mob_combat_targets_only_nearby_hostiles_with_weapon(self):
+        state = {"health": 20, "hunger": 20, "airSupply": 300, "onGround": True,
+                 "heldItem": "minecraft:iron_sword", "x": 0, "y": 64, "z": 0,
+                 "nearbyEntities": [
+                     {"kind": "animal", "alive": True, "distance": 1, "x": 1, "y": 64, "z": 0},
+                     {"kind": "hostile", "alive": True, "distance": 3, "id": "minecraft:zombie",
+                      "x": 2, "y": 64, "z": 0}]}
+        action = mob_combat_decision(state, ["combat_basics"])
+        self.assertEqual(action["keys"], ["attack"])
+        self.assertEqual(action["target"], "minecraft:zombie")
+        self.assertIn("yaw", action)
+        self.assertIsNone(mob_combat_decision({**state, "playerNearby": True}, ["combat_basics"]))
+        self.assertIsNone(mob_combat_decision(state, []))
+        self.assertIsNone(mob_combat_decision({**state, "heldItem": "minecraft:stick"}, ["combat_basics"]))
 
     def test_filters_unknown_keys_and_limits_ticks(self):
         self.assertEqual(
