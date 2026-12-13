@@ -46,6 +46,47 @@ class AgentDecisionTests(unittest.TestCase):
             self.assertIsNone(second.load_task())
             second.close()
 
+    def test_waypoints_are_persistent_and_dimension_aware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "memory.sqlite"
+            first = ExperienceMemory(db_path)
+            first.save_waypoint("home", "minecraft:overworld", 12.5, 64, -8)
+            first.close()
+
+            second = ExperienceMemory(db_path)
+            self.assertEqual(second.list_waypoints("minecraft:overworld"), [{
+                "name": "home", "dimension": "minecraft:overworld",
+                "x": 12.5, "y": 64.0, "z": -8.0,
+            }])
+            self.assertEqual(second.list_waypoints("minecraft:the_nether"), [])
+            second.save_waypoint("home", "minecraft:the_nether", 1, 70, 2)
+            self.assertEqual(second.list_waypoints()[0]["dimension"], "minecraft:the_nether")
+            second.close()
+
+    def test_last_observation_and_failure_journal_survive_reopen(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "memory.sqlite"
+            first = ExperienceMemory(db_path)
+            state = {"inWorld": True, "dimension": "minecraft:overworld", "x": 4}
+            action = {"keys": ["forward"], "ticks": 2}
+            first.record_observation(state)
+            first.record_failure(state, action, "no_movement_observed")
+            first.close()
+
+            second = ExperienceMemory(db_path)
+            self.assertEqual(second.load_last_observation(), state)
+            failures = second.failure_summary("minecraft:overworld")
+            self.assertEqual(failures[0]["action"], action)
+            self.assertEqual(failures[0]["reason"], "no_movement_observed")
+            second.close()
+
+    def test_waypoint_name_is_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            memory = ExperienceMemory(Path(directory) / "memory.sqlite")
+            with self.assertRaises(ValueError):
+                memory.save_waypoint("  ", "minecraft:overworld", 0, 64, 0)
+            memory.close()
+
     def test_position_rounding(self):
         self.assertEqual(position_of({"x": 1.234, "y": 64, "z": -2.345}), (1.23, 64.0, -2.35))
 
