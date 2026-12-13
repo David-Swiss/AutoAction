@@ -1,42 +1,40 @@
-# AutoAction KI-Agent (erste lokale Bridge)
+# AutoAction – lokaler KI-Agent
 
-Diese Erweiterung ist ein erster, bewusst begrenzter Agent-Prototyp für Minecraft 26.3.
+Diese Ausbaustufe ergänzt den ersten Bridge-Prototyp um eine vorsichtige Entscheidungs-Schleife, eine strukturierte Wissensdatei und eine lokale Erfahrungsdatenbank.
 
-## Was bereits enthalten ist
+## Enthalten
 
-- Die Mod öffnet einen TCP-Endpunkt ausschließlich auf `127.0.0.1:38761`.
-- Beim Start wird ein zufälliges Zugriffstoken in `config/autoaction-agent.token` abgelegt.
-- Der externe Agent kann Position, Blickrichtung, Gesundheit, Bodenstatus und Dimension abfragen.
-- Er darf nur kurzzeitige Bewegungsaktionen auslösen: vorwärts, rückwärts, links, rechts, springen und schleichen.
-- Jede Aktion ist auf maximal 10 Spielticks begrenzt. Kein Angriff, kein Item-Einsatz, keine Chatnachrichten und keine Serverbefehle.
-- Die KI läuft lokal über Ollama; es wird kein kostenpflichtiger API-Schlüssel benötigt.
+- Verbindung ausschließlich zu `127.0.0.1:38761`; das Token bleibt lokal.
+- Ollama wird lokal angesprochen; es wird kein externer KI-API-Schlüssel benötigt.
+- Jede Modellentscheidung wird serverseitig und zusätzlich im Python-Agenten auf erlaubte Bewegungstasten begrenzt.
+- Gegensätzliche Richtungstasten werden verworfen; Aktionsdauer ist auf vier Ticks begrenzt.
+- Bei geringer Gesundheit, fehlendem Bodenkontakt, Modellfehlern oder Unsicherheit hält der Agent an.
+- Beobachtete Positionsänderungen bzw. ausbleibende Bewegung werden in SQLite lokal gespeichert.
+- Die Wissensdatei trennt allgemeine Minecraft-Progressionshinweise von tatsächlich beobachteten Spielerfahrungen.
 
 ## Start
 
-1. Baue und installiere die Mod in deiner Modrinth-Instanz.
-2. Starte Minecraft und aktiviere im AutoAction-Menü das Modul **KI-Agent**.
-3. Installiere/öffne Ollama separat und lade ein passendes lokales Sprachmodell.
-4. Starte das Skript mit Python 3:
+1. Mod in einer lokalen Minecraft-Instanz installieren und starten.
+2. Im AutoAction-Menü **KI-Agent** aktivieren.
+3. Ollama starten und ein Modell laden, z. B. `ollama pull qwen2.5:3b`.
+4. Python 3 starten:
 
 ```bash
-python agent/agent.py --token-file "PFAD/ZU/DEINER/INSTANZ/.minecraft/config/autoaction-agent.token"
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token"
 ```
 
-Optional kannst du das Modell angeben:
+Die Erfahrungsdatenbank wird standardmäßig neben der Token-Datei als `autoaction-agent-memory.sqlite` gespeichert. Mit `--memory-file` lässt sich ein anderer lokaler Speicherort wählen.
+
+## Tests
+
+Im Verzeichnis `agent`:
 
 ```bash
-python agent/agent.py --token-file "..." --model "qwen2.5:3b"
+python -m unittest -v test_agent.py
 ```
 
-## Protokoll
+## Ehrliche Funktionsgrenzen
 
-Der Bridge-Port akzeptiert pro TCP-Verbindung genau eine JSON-Zeile. Jede Anfrage benötigt das Token:
+Das ist noch kein autonomer Minecraft-Durchspieler. Die aktuelle Bridge liefert nur Spielerposition, Blickrichtung, Gesundheit, Bodenkontakt und Dimension. Es fehlen Weltkarte, Inventar, Hunger, Rezepte, Blockinteraktion, Crafting, zuverlässige Wegfindung und Dimensions-/Portalsteuerung. Deshalb kann dieser Agent noch keine Ressourcen sammeln, Ausrüstung herstellen oder den Nether/End erreichen.
 
-- Beobachten: `{"token":"…","type":"observe"}`
-- Bewegung: `{"token":"…","type":"action","keys":["forward","jump"],"ticks":4}`
-
-Nur Loopback-Verbindungen sind möglich. Der Token darf nicht veröffentlicht oder an andere weitergegeben werden.
-
-## Grenzen dieses ersten Prototyps
-
-Die Beobachtung enthält Spielerdaten und eine kleine lokale Blockübersicht (5×3×5 Blöcke). Das reicht für einfache lokale Bewegungsentscheidungen, aber noch nicht für zuverlässige Langstrecken-Navigation, Minenplanung oder vollständige Hinderniserkennung. Dafür braucht es als nächste Ausbaustufe eine größere, effizient aktualisierte Weltkarte und einen separaten Pfadplaner. Ingame-Tests sind vor einem Release erforderlich.
+Die SQLite-Datei speichert beobachtete Bewegungsergebnisse. Das ist nachvollziehbares Erfahrungsprotokoll, kein Training der Modellgewichte und noch kein selbstständiges Erlernen neuer Minecraft-Fertigkeiten.
