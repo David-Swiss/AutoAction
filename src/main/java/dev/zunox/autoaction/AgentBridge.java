@@ -374,18 +374,10 @@ public final class AgentBridge {
                     write(writer, error("agent_module_disabled"));
                     return;
                 }
-                if (clientUnavailableForGuiAction()) {
-                    write(writer, error("container_not_open"));
-                    return;
-                }
                 int slot = request.has("slot") ? request.get("slot").getAsInt() : -1;
                 int button = request.has("button") ? request.get("button").getAsInt() : 0;
                 int containerId = request.has("containerId") ? request.get("containerId").getAsInt() : -1;
-                var player = Minecraft.getInstance().player;
-                if (slot < 0 || slot >= 128 || button < 0 || button > 1
-                        || player == null || player.containerMenu == player.inventoryMenu
-                        || containerId != player.containerMenu.containerId
-                        || slot >= player.containerMenu.slots.size()) {
+                if (slot < 0 || slot >= 128 || button < 0 || button > 1 || containerId < 0) {
                     write(writer, error("invalid_container_click"));
                     return;
                 }
@@ -420,12 +412,6 @@ public final class AgentBridge {
             }
             write(writer, error("unknown_type"));
         }
-    }
-
-    private static boolean clientUnavailableForGuiAction() {
-        Minecraft client = Minecraft.getInstance();
-        return client.player == null || client.gui.screen() == null
-                || client.player.containerMenu == client.player.inventoryMenu;
     }
 
     private static JsonObject error(String message) {
