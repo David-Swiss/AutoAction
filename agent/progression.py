@@ -41,19 +41,34 @@ def plan_progression(state):
 
     counts = _inventory_counts(state)
     dimension = str(state.get("dimension", "minecraft:overworld"))
-    food = sum(value for item_id, value in counts.items()
-               if item_id in {
-                   "minecraft:bread", "minecraft:cooked_beef", "minecraft:cooked_porkchop",
-                   "minecraft:cooked_chicken", "minecraft:cooked_mutton", "minecraft:cooked_rabbit",
-                   "minecraft:baked_potato", "minecraft:carrot", "minecraft:golden_carrot",
-                   "minecraft:apple", "minecraft:golden_apple", "minecraft:beetroot",
-                   "minecraft:dried_kelp", "minecraft:cooked_cod", "minecraft:cooked_salmon",
-               })
+    unsafe_food = {
+        "minecraft:rotten_flesh", "minecraft:poisonous_potato", "minecraft:spider_eye",
+        "minecraft:fermented_spider_eye", "minecraft:pufferfish", "minecraft:suspicious_stew",
+    }
+    food = 0
+    for stack in state.get("inventory", []) if isinstance(state.get("inventory", []), list) else []:
+        if not isinstance(stack, dict) or not stack.get("edible", False):
+            continue
+        if stack.get("id") in unsafe_food:
+            continue
+        try:
+            food += max(0, int(stack.get("count", 0)))
+        except (TypeError, ValueError):
+            pass
+
+    food_requirement = {
+        "id": "minecraft:any_safe_food",
+        "label": "Essbare Nahrungsreserve",
+        "required": 8,
+        "present": food,
+        "missing": max(0, 8 - food),
+    }
 
     if dimension.endswith("the_nether"):
         requirements = [
             _require(counts, "minecraft:blaze_rod", 6, "Blaze-Ruten"),
             _require(counts, "minecraft:ender_pearl", 12, "Enderperlen"),
+            food_requirement,
         ]
         ready = all(entry["missing"] == 0 for entry in requirements)
         return {
@@ -83,7 +98,7 @@ def plan_progression(state):
     if counts["minecraft:obsidian"] >= 10 and counts["minecraft:flint_and_steel"] >= 1:
         requirements = [
             _require(counts, "minecraft:iron_pickaxe", 1, "Eisen-Spitzhacke"),
-            _require(counts, "minecraft:bread", 8, "Nahrungsreserve (Brot-Äquivalent)"),
+            food_requirement,
         ]
         ready = all(entry["missing"] == 0 for entry in requirements)
         return {
@@ -96,7 +111,7 @@ def plan_progression(state):
     requirements = [
         _require(counts, "minecraft:iron_pickaxe", 1, "Eisen-Spitzhacke"),
         _require(counts, "minecraft:shield", 1, "Schild"),
-        _require(counts, "minecraft:bread", 8, "Nahrungsreserve (Brot-Äquivalent)"),
+        food_requirement,
         _require(counts, "minecraft:obsidian", 10, "Obsidian"),
         _require(counts, "minecraft:flint_and_steel", 1, "Feuerzeug"),
     ]
