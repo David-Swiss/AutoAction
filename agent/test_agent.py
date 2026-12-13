@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent import ExperienceMemory, validate_decision, position_of, safe_fallback
+from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
+                   container_click_payload)
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -17,6 +18,21 @@ class AgentDecisionTests(unittest.TestCase):
             validate_decision({"keys": ["forward", "sprint", "use"], "ticks": 3}),
             {"keys": ["forward", "sprint", "use"], "ticks": 3},
         )
+
+    def test_container_click_uses_observed_container_and_valid_slot(self):
+        state = {"menu": {"open": True, "containerId": 7, "slots": [{"slot": 0}, {"slot": 1}]}}
+        self.assertEqual(container_click_payload(state, 1), {
+            "type": "click_slot", "containerId": 7, "slot": 1, "button": 0,
+        })
+
+    def test_container_click_rejects_closed_menu_and_invalid_slots(self):
+        with self.assertRaises(ValueError):
+            container_click_payload({"menu": {"open": False}}, 0)
+        state = {"menu": {"open": True, "containerId": 7, "slots": [{"slot": 0}]}}
+        for slot, button in ((1, 0), (0, 2), (-1, 0)):
+            with self.subTest(slot=slot, button=button):
+                with self.assertRaises(ValueError):
+                    container_click_payload(state, slot, button)
 
     def test_removes_conflicting_directions(self):
         self.assertEqual(
