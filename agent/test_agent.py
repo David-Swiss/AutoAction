@@ -19,6 +19,16 @@ class AgentDecisionTests(unittest.TestCase):
     def test_invalid_payload_stops(self):
         self.assertEqual(validate_decision(None), {"keys": [], "ticks": 1})
 
+    def test_fallback_stops_for_fire_nearby_players_and_low_air(self):
+        base = {"health": 20, "hunger": 20, "onGround": True, "airSupply": 300}
+        for extra in ({"onFire": True}, {"playerNearby": True}, {"airSupply": 40}):
+            state = {**base, **extra}
+            self.assertEqual(safe_fallback(state), {"keys": [], "ticks": 1})
+
+    def test_fallback_stops_when_air_supply_is_invalid(self):
+        state = {"health": 20, "hunger": 20, "onGround": True, "airSupply": "unknown"}
+        self.assertEqual(safe_fallback(state), {"keys": [], "ticks": 1})
+
     def test_position_rounding(self):
         self.assertEqual(position_of({"x": 1.234, "y": 64, "z": -2.345}), (1.23, 64.0, -2.35))
 
