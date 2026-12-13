@@ -23,6 +23,7 @@ public final class AutoActionClient implements ClientModInitializer {
         AutoActionModules.setEnabled("ai_agent", true);
         AgentBridge.start();
         AgentProcessManager.start();
+        AutoUpdater.start();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> AgentBridge.recordBalanceMessage(message.getString()));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             AgentProcessManager.stop();
