@@ -23,7 +23,8 @@ public final class BasicActionController {
 
         // Stop mining when the scanner detects gravel that could fall nearby.
         boolean mine = (AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining()
-                && client.hitResult instanceof BlockHitResult)
+                && client.hitResult instanceof BlockHitResult hit
+                && AutoMineController.isSupportedOre(client.level.getBlockState(hit.getBlockPos())))
                 || (AutoActionModules.enabled("auto_farm") && AutoFarmController.shouldHarvest(client)
                 && !HazardScanner.shouldPauseMining());
         boolean use = AutoActionModules.enabled("auto_right_click")
