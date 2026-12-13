@@ -477,6 +477,18 @@ def classify_economy_message(message):
 
 
 
+def extract_price_text(lore_lines):
+    """Return a visible currency/coin snippet without guessing a numeric value."""
+    if not isinstance(lore_lines, list):
+        return None
+    pattern = re.compile(r"(?i)(?:[$€£]\\s*\\d[\\d.,]*|\\d[\\d.,]*\\s*(?:coins?|geld|[$€£]))")
+    for line in lore_lines:
+        match = pattern.search(str(line))
+        if match:
+            return match.group(0)[:48]
+    return None
+
+
 def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
     """Probe a read-only economy command and summarize its GUI without purchasing."""
     previous = request_bridge(token, {"type": "observe"}).get("state", {})
@@ -501,7 +513,10 @@ def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
                 item_id = str(slot.get("item", "minecraft:air"))
                 if item_id != "minecraft:air" and item_id not in seen:
                     seen.add(item_id)
-                    items.append({"id": item_id, "name": str(slot.get("name", ""))[:80]})
+                    lore = slot.get("lore", []) if isinstance(slot.get("lore", []), list) else []
+                    items.append({"id": item_id, "name": str(slot.get("name", ""))[:80],
+                                  "lore": [str(line)[:120] for line in lore[:8]],
+                                  "priceText": extract_price_text(lore)})
                 if len(items) >= 24:
                     break
             details = {"title": str(menu.get("title", ""))[:120], "menuType": str(menu.get("type", "")),
