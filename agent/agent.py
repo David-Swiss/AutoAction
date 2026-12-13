@@ -659,6 +659,7 @@ def main():
     pending_balance_since = 0.0
     pending_balance_previous_message = ""
     last_skill_status = ""
+    last_economy_status = ""
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
@@ -722,6 +723,12 @@ def main():
             state["economyMode"] = profile["mode"]
             state["economyBalanceMessage"] = profile["message"]
             state["economyFeatures"] = feature_status
+            economy_status = (f'Modus: {profile["mode"]} | AH: {feature_status.get("ah", "offen")} '
+                              f'| Shop: {feature_status.get("shop", "offen")} '
+                              f'| Baltop: {feature_status.get("baltop", "offen")}')
+            if economy_status != last_economy_status:
+                request_bridge(token, {"type": "economy_status", "summary": economy_status[:160]})
+                last_economy_status = economy_status
 
             skill_tree = evaluate_skill_tree(state, profile["mode"], feature_status)
             state["unlockedSkills"] = skill_tree["unlocked"]
