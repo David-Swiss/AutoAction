@@ -50,6 +50,30 @@ def request_bridge(token, payload, timeout=2.0):
     return parsed if isinstance(parsed, dict) else {"ok": False, "error": "invalid_response"}
 
 
+def container_click_payload(state, slot, button=0):
+    """Build a bounded click request for the currently observed container only."""
+    menu = state.get("menu", {}) if isinstance(state, dict) else {}
+    if not isinstance(menu, dict) or not menu.get("open"):
+        raise ValueError("No container screen is currently open")
+    try:
+        container_id = int(menu.get("containerId", -1))
+        slot_index = int(slot)
+        mouse_button = int(button)
+    except (TypeError, ValueError):
+        raise ValueError("Invalid container click parameters")
+    slots = menu.get("slots", [])
+    if (container_id < 0 or not isinstance(slots, list) or not 0 <= slot_index < len(slots)
+            or slot_index >= 128 or mouse_button not in (0, 1)):
+        raise ValueError("Container slot or button is outside the allowed range")
+    return {"type": "click_slot", "containerId": container_id,
+            "slot": slot_index, "button": mouse_button}
+
+
+def click_container_slot(token, state, slot, button=0):
+    """Queue one ordinary left/right pickup click in the currently open menu."""
+    return request_bridge(token, container_click_payload(state, slot, button))
+
+
 def load_knowledge():
     try:
         data = json.loads(KNOWLEDGE_FILE.read_text(encoding="utf-8"))
