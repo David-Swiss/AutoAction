@@ -257,6 +257,17 @@ public final class AgentBridge {
         state.add("nearbyEntities", nearbyEntities);
         latestState = state;
 
+        GuiClick guiClick;
+        while ((guiClick = GUI_CLICKS.poll()) != null) {
+            if (client.gui.screen() != null && client.player.containerMenu != client.player.inventoryMenu
+                    && client.player.containerMenu.containerId == guiClick.containerId()
+                    && guiClick.slot() < client.player.containerMenu.slots.size()
+                    && client.gameMode != null) {
+                client.gameMode.handleInventoryMouseClick(guiClick.containerId(), guiClick.slot(),
+                        guiClick.button(), ClickType.PICKUP, client.player);
+            }
+        }
+
         if (AutoActionModules.enabled("auto_escape") && playerNearby) {
             COMMANDS.clear();
             activeKeys = Set.of();
@@ -271,17 +282,6 @@ public final class AgentBridge {
             activeTicks = 0;
             release(client);
             return;
-        }
-
-        GuiClick guiClick;
-        while ((guiClick = GUI_CLICKS.poll()) != null) {
-            if (client.gui.screen() != null && client.player.containerMenu != client.player.inventoryMenu
-                    && client.player.containerMenu.containerId == guiClick.containerId()
-                    && guiClick.slot() < client.player.containerMenu.slots.size()
-                    && client.gameMode != null) {
-                client.gameMode.handleInventoryMouseClick(guiClick.containerId(), guiClick.slot(),
-                        guiClick.button(), ClickType.PICKUP, client.player);
-            }
         }
 
         AgentCommand command;
