@@ -32,6 +32,9 @@ class AgentDecisionTests(unittest.TestCase):
                              {"mode": "economy", "message": "Balance: $10"})
             self.assertEqual(memory.get_server_feature("play.example.net", "ah")["status"], "available")
             self.assertEqual(memory.server_feature_statuses("play.example.net"), {"ah": "available"})
+            long_details = {"lore": ["Preis: $1,250"] * 600}
+            memory.save_server_feature("play.example.net", "shop", "available", long_details)
+            self.assertEqual(len(memory.get_server_feature("play.example.net", "shop")["details"]["lore"]), 600)
             memory.close()
 
     def test_mob_combat_targets_only_nearby_hostiles_with_weapon(self):
