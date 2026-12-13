@@ -49,7 +49,7 @@ public final class AutoFarmController {
             reset(client);
             return;
         }
-        if (client.gui.screen() != null || PlayerProximityMonitor.shouldPauseAutomation()
+        if ((client.gui.screen() != null && !(client.gui.screen() instanceof AutoActionScreen)) || PlayerProximityMonitor.shouldPauseAutomation()
                 || HazardScanner.shouldPauseMining()) return;
 
         if (replantTarget != null) {
