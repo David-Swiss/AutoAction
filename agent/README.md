@@ -30,6 +30,12 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 
 Für diesen Modus muss `KI-Agent` im AutoAction-Menü eingeschaltet sein. Ollama wird für `--goal` nicht benötigt. Die Blockkarte wird in der Mod regelmäßig erneuert. Bei fehlendem sicheren Pfad hält der Agent an.
 
+## AutoMine: sichtbare Erz-Ziele
+
+Wenn das AutoMine-Modul aktiv ist und der Spieler gerade keinen Block anvisiert, sucht die Mod in einem begrenzten Umkreis nach direkt sichtbaren Erzen. Sie richtet die Sicht auf das nächste sichere Ziel aus. Erze hinter Wänden werden nicht als direkt erreichbar behandelt; Ziele mit benachbarten Lava-/Feuer-/Magma-Blöcken werden ausgelassen. Sobald ein Block im Fadenkreuz liegt, wählt AutoMine das geeignetste Werkzeug aus der Hotbar.
+
+Diese Funktion ist eine lokale Zielerfassung, keine vollständige Minenexpedition: Tunnelbau, Wegplanung zu verdeckten Erzen, Inventar- und Haltbarkeitsplanung sowie In-Game-Verifikation sind weitere Arbeitsschritte.
+
 ## Tests
 
 ```bash
