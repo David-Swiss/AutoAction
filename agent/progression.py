@@ -34,8 +34,8 @@ def _require(counts, item_id, amount, label):
     }
 
 
-def plan_progression(state):
-    """Return a transparent next milestone based only on observed state."""
+def _plan_survival_progression(state):
+    """Return a transparent next survival milestone based only on observed state."""
     if not isinstance(state, dict) or not state.get("inWorld"):
         return {"stage": "waiting", "goal": "Warten auf eine Welt", "missing": [], "ready": False}
 
@@ -135,3 +135,33 @@ def plan_progression(state):
         "missing": [entry for entry in requirements if entry["missing"]],
         "ready": all(entry["missing"] == 0 for entry in requirements),
     }
+
+
+
+def plan_progression(state):
+    """Combine survival milestones with a server-specific, evidence-based economy focus."""
+    plan = _plan_survival_progression(state)
+    if not isinstance(state, dict) or not state.get("inWorld"):
+        return plan
+    if state.get("economyMode") != "economy":
+        plan["strategy"] = "survival"
+        plan["economyFocus"] = "no confirmed money system"
+        return plan
+    features = state.get("economyFeatures", {})
+    if not isinstance(features, dict):
+        features = {}
+    discovered = [name for name in ("ah", "shop", "baltop") if features.get(name) == "available"]
+    pending = [name for name in ("ah", "shop", "baltop") if name not in features]
+    if pending:
+        focus = "inspect read-only server markets: " + ", ".join("/" + name for name in pending)
+    elif "ah" in discovered and "shop" in discovered:
+        focus = "compare observed market and shop information before choosing resources to gather"
+    elif discovered:
+        focus = "use confirmed economy interfaces; do not assume unobserved prices"
+    else:
+        focus = "economy detected but market interfaces are unconfirmed; continue safe survival"
+    plan["strategy"] = "economy"
+    plan["economyFocus"] = focus
+    plan["marketInterfaces"] = {name: features.get(name, "not_checked")
+                                for name in ("ah", "shop", "baltop")}
+    return plan
