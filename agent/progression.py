@@ -44,6 +44,7 @@ def plan_progression(state):
     unsafe_food = {
         "minecraft:rotten_flesh", "minecraft:poisonous_potato", "minecraft:spider_eye",
         "minecraft:fermented_spider_eye", "minecraft:pufferfish", "minecraft:suspicious_stew",
+        "minecraft:chorus_fruit",
     }
     food = 0
     observed_inventory = state.get("inventory", [])
@@ -68,8 +69,18 @@ def plan_progression(state):
     }
 
     if dimension.endswith("the_nether"):
+        effective_blaze_powder = (
+            counts["minecraft:blaze_powder"] + counts["minecraft:blaze_rod"] * 2
+        )
+        blaze_powder_requirement = {
+            "id": "minecraft:blaze_powder",
+            "label": "Blazepulver (inklusive noch nicht verarbeiteter Ruten)",
+            "required": 12,
+            "present": effective_blaze_powder,
+            "missing": max(0, 12 - effective_blaze_powder),
+        }
         requirements = [
-            _require(counts, "minecraft:blaze_rod", 6, "Blaze-Ruten"),
+            blaze_powder_requirement,
             _require(counts, "minecraft:ender_pearl", 12, "Enderperlen"),
             food_requirement,
         ]
