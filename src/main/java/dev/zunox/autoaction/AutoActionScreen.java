@@ -172,7 +172,11 @@ public final class AutoActionScreen extends Screen {
                 inWorld ? ACCENT : MUTED, false);
         drawWrapped(g, read(state, "serverId", "Kein Server verbunden"), x + 12, y + 47, w - 22, 2, TEXT);
 
-        int cy = y + 82;
+        String agentState = AgentProcessManager.status();
+        g.text(font, "AGENT  " + agentState, x, y + 70,
+                agentState.contains("läuft") ? ACCENT : MUTED, false);
+
+        int cy = y + 98;
         drawStatusItem(g, "AKTUELLER SCHRITT", read(status, "step", "Noch keine Agent-Daten"), x, cy, w, 3);
         cy += 86;
         drawStatusItem(g, "AKTION", read(status, "action", "Agent wartet"), x, cy, w, 2);
