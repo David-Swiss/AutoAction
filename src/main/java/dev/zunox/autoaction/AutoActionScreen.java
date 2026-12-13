@@ -175,8 +175,11 @@ public final class AutoActionScreen extends Screen {
         String agentState = AgentProcessManager.status();
         g.text(font, "AGENT  " + agentState, x, y + 70,
                 agentState.contains("läuft") ? ACCENT : MUTED, false);
+        String updateState = AutoUpdater.status();
+        g.text(font, "UPDATE  " + updateState, x, y + 84,
+                updateState.startsWith("Aktuell") ? ACCENT : MUTED, false);
 
-        int cy = y + 98;
+        int cy = y + 114;
         drawStatusItem(g, "AKTUELLER SCHRITT", read(status, "step", "Noch keine Agent-Daten"), x, cy, w, 3);
         cy += 86;
         drawStatusItem(g, "AKTION", read(status, "action", "Agent wartet"), x, cy, w, 2);
