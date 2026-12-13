@@ -34,7 +34,7 @@ Er wechselt noch nicht selbstständig die Waffe, verfolgt keine Gegner über lä
 
 ## Skill Tree
 
-Der Skill Tree leitet Freischaltungen aus beobachteten Fakten ab: Nahrungsreserve, Werkzeuge, Waffen, Schild/Rüstung, Dimension und erkannte Economy-Funktionen. Er vergibt keine erfundenen Erfahrungspunkte und schaltet keine Gegenstände frei. Bei aktiviertem Skill-Tree-Modul zeigt der Agent freigeschaltete Fähigkeiten in seiner Konsole.
+Der Skill Tree leitet Freischaltungen aus beobachteten Fakten ab: Nahrungsreserve, Werkzeuge, Waffen, Schild/Rüstung, Dimension und erkannte Economy-Funktionen. Er vergibt keine erfundenen Erfahrungspunkte und schaltet keine Gegenstände frei. Bei aktiviertem Skill-Tree-Modul zeigt der Agent freigeschaltete Fähigkeiten in der Konsole und überträgt eine Statuszeile in den Skill-Tree-Bereich des ALT-GR-Menüs.
 
 ## Navigation und Survival
 
