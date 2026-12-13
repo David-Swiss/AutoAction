@@ -17,7 +17,9 @@ public final class BasicActionController {
 
         // Stop mining when the scanner detects gravel that could fall nearby.
         boolean mine = AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining();
-        boolean use = AutoActionModules.enabled("auto_right_click") && !AutoActionModules.enabled("auto_fishing");
+        boolean use = AutoActionModules.enabled("auto_right_click")
+                && !AutoActionModules.enabled("auto_fishing")
+                && !AutoActionModules.enabled("auto_eat");
         boolean sneak = AutoActionModules.enabled("auto_sneak");
 
         client.options.keyAttack.setDown(mine);
