@@ -74,6 +74,70 @@ def click_container_slot(token, state, slot, button=0):
     return request_bridge(token, container_click_payload(state, slot, button))
 
 
+
+def sell_menu_transfer_plan(state):
+    """Move ordinary inventory stacks into empty center slots of an observed chest menu."""
+    menu = state.get("menu", {}) if isinstance(state, dict) else {}
+    if not isinstance(menu, dict) or not menu.get("open"):
+        return []
+    slots = menu.get("slots", [])
+    if not isinstance(slots, list) or len(slots) < 63:
+        return []
+    container_size = len(slots) - 36
+    if container_size < 27 or container_size % 9 != 0:
+        return []
+    targets = [
+        row * 9 + col
+        for row in range(1, max(1, container_size // 9 - 1))
+        for col in range(2, 7)
+        if row * 9 + col < container_size
+    ]
+    empty_targets = [i for i in targets if slots[i].get("item") in (None, "", "minecraft:air")]
+    if not empty_targets:
+        return []
+    sources = []
+    for i in range(container_size, min(container_size + 36, len(slots))):
+        item = slots[i].get("item", "minecraft:air")
+        if not item or item == "minecraft:air":
+            continue
+        # Keep equipment and commonly used tools rather than accidentally selling them.
+        if any(part in item for part in (
+            "_sword", "_axe", "_pickaxe", "_shovel", "_hoe", "_helmet",
+            "_chestplate", "_leggings", "_boots", "elytra", "shield",
+            "totem_of_undying", "bow", "crossbow", "trident", "fishing_rod",
+            "shears", "flint_and_steel"
+        )):
+            continue
+        sources.append(i)
+    return [(source, target) for source, target in zip(sources, empty_targets)]
+
+
+def execute_sell_menu(token, state, delay=0.3):
+    """Move eligible stacks to center slots, then close the container (ESC equivalent)."""
+    menu = state.get("menu", {})
+    plan = sell_menu_transfer_plan(state)
+    if not menu.get("open") or not plan:
+        return {"ok": False, "moved": 0, "error": "no_supported_sell_menu_or_items"}
+    moved = 0
+    for source, target in plan:
+        fresh = request_bridge(token, {"type": "observe"})
+        current = fresh.get("state", {})
+        current_menu = current.get("menu", {})
+        if not current_menu.get("open") or current_menu.get("containerId") != menu.get("containerId"):
+            return {"ok": False, "moved": moved, "error": "menu_changed"}
+        for slot in (source, target):
+            result = click_container_slot(token, current, slot)
+            if not result.get("ok"):
+                return {"ok": False, "moved": moved, "error": result.get("error", "click_failed")}
+            time.sleep(max(0.15, min(1.0, delay)))
+            fresh = request_bridge(token, {"type": "observe"})
+            current = fresh.get("state", {})
+        moved += 1
+    result = request_bridge(token, {"type": "close_container", "containerId": menu.get("containerId")})
+    if not result.get("ok"):
+        return {"ok": False, "moved": moved, "error": result.get("error", "close_failed")}
+    return {"ok": True, "moved": moved, "closed": True}
+
 def load_knowledge():
     try:
         data = json.loads(KNOWLEDGE_FILE.read_text(encoding="utf-8"))
@@ -336,6 +400,7 @@ def main():
     parser.add_argument("--plan-craft", nargs=2, metavar=("ITEM_ID", "COUNT"),
                         help="Print a deterministic recipe/material plan; does not execute crafting")
     parser.add_argument("--memory-file", default=None)
+    parser.add_argument("--auto-sell", action="store_true", help="Auto-sell items when a chest-style sell menu is opened")
     args = parser.parse_args()
 
     token_path = Path(args.token_file).expanduser()
@@ -402,6 +467,10 @@ def main():
             state = observation.get("state", {})
             if isinstance(state, dict) and state.get("inWorld"):
                 memory.record_observation(state)
+            if args.auto_sell and isinstance(state, dict) and state.get("menu", {}).get("open"):
+                print("[AutoSell]", execute_sell_menu(token, state))
+                time.sleep(max(0.5, min(5.0, args.interval)))
+                continue
             if not state.get("inWorld"):
                 previous_state = None
                 previous_position = None
