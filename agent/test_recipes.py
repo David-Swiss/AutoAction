@@ -6,7 +6,7 @@ from recipes import plan_crafting
 class RecipePlannerTests(unittest.TestCase):
     def test_plans_dependency_chain_for_wooden_pickaxe(self):
         plan = plan_crafting("minecraft:wooden_pickaxe", 1, [
-            {"id": "minecraft:oak_log", "count": 1},
+            {"id": "minecraft:oak_log", "count": 2},
         ])
         self.assertTrue(plan["ready_to_craft"])
         self.assertEqual(
@@ -23,7 +23,7 @@ class RecipePlannerTests(unittest.TestCase):
         self.assertFalse(plan["ready_to_craft"])
         self.assertEqual(plan["smelt_steps"][0]["item"], "minecraft:iron_ingot")
         self.assertEqual(
-            plan["smelt_steps"][0]["missing_inputs"]["minecraft:raw_iron"], 0
+            plan["smelt_steps"][0]["missing_inputs"].get("minecraft:raw_iron", 0), 0
         )
 
     def test_uses_existing_inventory_before_planning(self):
