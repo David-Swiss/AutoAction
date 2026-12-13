@@ -3,7 +3,7 @@
 ## Start
 
 1. AutoAction in Minecraft 26.3 starten.
-2. Im ALT-GR-Menü KI-Agent aktivieren.
+2. Im ALT-GR-Menü KI-Agent und AutoWalk aktivieren, damit der Agent Bewegung und A*-Navigation ausführen darf.
 3. Für gewünschte Funktionen Economy Assistant, AutoSell, Mob Combat und Skill Tree einschalten.
 4. Ollama lokal starten (Standardmodell qwen2.5:3b).
 5. Python-Agent starten:
