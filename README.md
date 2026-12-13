@@ -1,30 +1,71 @@
 # AutoAction
 
-A standalone Fabric client mod project for Minecraft Java 26.3. This repository is separate from MARCO.
+Fabric-Client-Mod für Minecraft Java 26.3. Eigenständiges Projekt, getrennt von MARCO.
 
-## Build target
+## Build-Ziel
 
-- Minecraft: 26.3
-- Java: 25
-- Fabric Loader: 0.20.1
-- Fabric API: 0.166.2+26.3
-- Fabric Loom: 1.19-SNAPSHOT
-- Gradle: 9.8.0
+- Minecraft Java 26.3
+- Java 25
+- Fabric Loader 0.20.1
+- Fabric API 0.166.2+26.3
+- Gradle 9.8.0
+- Mod-Menü mit ALT GR / rechter Alt-Taste
+- Dunkles Navy-Design mit Neon-Grün
 
-## Current milestone (0.1.0)
+## Module und Agent
 
-- Dark navy and neon-green module menu.
-- Menu key mapping on SDL3 Right Alt (AltGr on common German keyboard layouts).
-- Categories: Navigation, Player, Movement, Inventory, HUD and Safety.
-- Module state persistence in config/autoaction.properties.
-- All-stop action and non-pausing screen.
+Das ALT-GR-Menü enthält die Kategorien Navigation, Player, Movement, Inventory, Economy, Combat, Skill Tree, HUD und Safety. Modulzustände werden in config/autoaction.properties gespeichert.
 
-**Important:** This is the UI/config foundation. The module entries are not all gameplay implementations yet. Pathfinding, hazard detection, movement automation, inventory interactions, and player proximity behavior need separate controllers and in-game tests. No compatibility or bug-free claim is made before a successful 26.3 build and runtime test.
+Der optionale lokale Python-Agent kommuniziert über eine token-geschützte Loopback-Bridge (127.0.0.1:38761). Er benötigt ein lokal gestartetes Ollama-Modell für die freie Bewegungsplanung. A*-Navigation und die deterministischen Sicherheitsfunktionen können ohne Modell arbeiten.
 
-## Build
+## Aktuell implementierte Grundlagen
 
-Install JDK 25, then run gradle build. The output JAR will be in build/libs/.
+- Beobachtung von Inventar, Ausrüstung, Position, Dimension, geladenen Blöcken, nahen Spielern und lebenden Entitäten.
+- Lokale A*-Wegplanung auf beobachteten Blöcken; unbekannte Felder werden nicht als sicher angenommen.
+- AutoMine: sichtbare Erz-Ziele erkennen und passendes Werkzeug aus der Hotbar wählen.
+- AutoFarm: reife, sichtbare Standard-Feldfrüchte erkennen und ernten.
+- AutoEat, AutoTotem, AutoFishing, AutoEscape, Hazard Scanner, Food Manager und Durability Alert.
+- AutoSell: nur klar betitelte Sell-Menüs werden verarbeitet; normale Kisten werden nicht automatisch geleert.
+- Economy Assistant: /bal wird beim ersten Agent-Start pro Server geprüft. Mit aktiviertem Economy Assistant werden /ah, /shop und /baltop einmalig und nur lesend untersucht. Es werden keine Käufe ausgelöst.
+- Mob Combat: optionale, begrenzte Verteidigung gegen nahe feindliche Minecraft-Mobs mit Waffe; bei Druck wird ein vorhandenes Schild genutzt. Spieler und passive Tiere werden nicht als Ziele ausgewählt.
+- Skill Tree: Freischaltungen werden aus tatsächlich beobachteten Inventar-, Ausrüstungs-, Welt- und Economy-Daten abgeleitet.
+- Lokale SQLite-Erinnerung für Aufgaben, Wegpunkte, Bewegungsresultate und Serverprofile.
 
-## Safety
+## Lokalen Agent starten
 
-AutoAction should only be used in worlds and servers where the relevant automation is permitted. It does not attempt to bypass server-side protections.
+1. Mod installieren und Minecraft starten.
+2. Im ALT-GR-Menü KI-Agent einschalten.
+3. Für Economy, Mob Combat, AutoSell und Skill Tree die jeweiligen Module einschalten.
+4. Ollama mit einem lokalen Modell starten (Standard: qwen2.5:3b).
+5. Agent starten:
+
+```bash
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token"
+```
+
+Für ein gespeichertes Koordinatenziel:
+
+```bash
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" --goal 120 64 -35
+```
+
+## Tests und Build
+
+```bash
+cd agent
+python -m unittest discover -v
+```
+
+Danach im Projektstamm:
+
+```bash
+gradle build
+```
+
+GitHub Actions führt Python-Tests und den Gradle-Build aus.
+
+## Noch nicht vollständig
+
+AutoAction ist noch keine vollständig autonome Minecraft-Durchspiel-KI. Insbesondere fehlen oder sind nur teilweise vorhanden: echtes Crafting/Smelting mit GUI-Ausführung, vollständiges Farmen mit Wiederbepflanzung, Lagerlogik, robuste automatische Inventarverwaltung, Langstrecken-/Nether-/Stronghold-Navigation, Elytra-/Boot-/Trident-Reiserouten, automatische Marktpreis-/Lore-Auswertung und eine vollständig integrierte Survival-Progression. Mob Combat und Economy-Menü-Erkennung benötigen In-Game-Tests auf den Zielservern.
+
+Ein erfolgreicher CI-Build beweist die Kompilierung und automatisierte Tests, nicht die zuverlässige Funktion auf jedem Server. Server-Plugins können Befehle und Menüs unterschiedlich implementieren.
