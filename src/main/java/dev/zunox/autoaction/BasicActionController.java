@@ -1,6 +1,7 @@
 package dev.zunox.autoaction;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Small, deliberately conservative input controller.
@@ -21,7 +22,8 @@ public final class BasicActionController {
         }
 
         // Stop mining when the scanner detects gravel that could fall nearby.
-        boolean mine = AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining();
+        boolean mine = AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining()
+                && client.hitResult instanceof BlockHitResult;
         boolean use = AutoActionModules.enabled("auto_right_click")
                 && !AutoActionModules.enabled("auto_fishing")
                 && !AutoActionModules.enabled("auto_eat");
