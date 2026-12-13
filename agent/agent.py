@@ -481,7 +481,7 @@ def extract_price_text(lore_lines):
     """Return a visible currency/coin snippet without guessing a numeric value."""
     if not isinstance(lore_lines, list):
         return None
-    pattern = re.compile(r"(?i)(?:[$€£]\\s*\\d[\\d.,]*|\\d[\\d.,]*\\s*(?:coins?|geld|[$€£]))")
+    pattern = re.compile(r"(?i)(?:[$€£]\s*\d[\d.,]*|\d[\d.,]*\s*(?:coins?|geld|[$€£]))")
     for line in lore_lines:
         match = pattern.search(str(line))
         if match:
