@@ -7,7 +7,7 @@
 - **Food Production Planner:** erinnert bei knappen Vorräten daran, die Versorgung zu planen. Automatisches Farmen, Ernten oder Kochen ist noch nicht enthalten.
 - **Health Manager:** warnt bei kritischer Gesundheit oder starkem Hunger.
 - **Durability Alert:** überwacht beschädigbare Gegenstände im Inventar und warnt vor fast kaputter Ausrüstung.
-- **Totem Monitor:** warnt, wenn kein Totem in der Zweithand liegt; automatisches Ausrüsten ist noch nicht enthalten.
+- **AutoTotem:** rüstet ein vorhandenes Totem automatisch in der Zweithand aus.
 
 ## Start
 
@@ -20,14 +20,25 @@
 python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token"
 ```
 
+## A*-Navigation
+
+Die lokale A*-Navigation plant auf Basis der beobachteten Blöcke einen sicheren nächsten Wegabschnitt und berechnet nach jeder neuen Beobachtung neu. Unbekannte Felder, Flüssigkeiten, Gefahren und fehlender Boden werden nicht als begehbar angenommen. Sie ist bewusst eine lokale, schrittweise Navigation und noch kein vollständiger Fernreise- oder Dimensions-Pathfinder.
+
+```bash
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" --goal 120 64 -35
+```
+
+Für diesen Modus muss `KI-Agent` im AutoAction-Menü eingeschaltet sein. Ollama wird für `--goal` nicht benötigt. Die Blockkarte wird in der Mod regelmäßig erneuert. Bei fehlendem sicheren Pfad hält der Agent an.
+
 ## Tests
 
 ```bash
-python -m unittest -v test_agent.py
+cd agent
+python -m unittest discover -v
 ```
 
 ## Grenzen
 
 AutoEat kann Nahrung nur aus der Hotbar verwenden. Die Mod überwacht Gesundheit, Hunger und Ausrüstung lokal. Der Food Production Planner gibt aktuell Hinweise; autonomes Farmen, Ernten, Kochen, Crafting und Verschieben von Items benötigen zusätzliche Interaktions- und Weltbeobachtungsfunktionen.
 
-Die Erfahrungsdatenbank protokolliert beobachtete Bewegungsresultate; sie trainiert keine Modellgewichte. Die aktuelle KI kann Minecraft noch nicht autonom durchspielen.
+Die Erfahrungsdatenbank protokolliert beobachtete Bewegungsresultate; sie trainiert keine Modellgewichte. Die aktuelle Version kann noch nicht Minecraft autonom durchspielen. Crafting, echtes Abbauen mit Werkzeugwechsel, Sell-GUI-Interaktion, Elytra-/Boots-Steuerung, Farm- und Lagerlogik sowie Nether-/Stronghold-/End-Progression sind noch nicht implementiert.
