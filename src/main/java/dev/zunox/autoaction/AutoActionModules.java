@@ -50,6 +50,7 @@ public final class AutoActionModules {
     public static void tick(Minecraft client) {
         HazardScanner.tick(client);
         PlayerProximityMonitor.tick(client);
+        AutoMineController.tick(client);
         BasicActionController.tick(client);
         AutoEatController.tick(client);
         AutoTotemController.tick(client);
