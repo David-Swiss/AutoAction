@@ -245,6 +245,7 @@ public final class AgentBridge {
         state.addProperty("onFire", client.player.isOnFire());
         state.addProperty("inWater", client.player.isInWater());
         state.addProperty("airSupply", client.player.getAirSupply());
+        state.addProperty("autoSellEnabled", AutoActionModules.enabled("auto_sell"));
         state.addProperty("mobCombatEnabled", AutoActionModules.enabled("mob_combat"));
         state.addProperty("economyAssistantEnabled", AutoActionModules.enabled("economy_assistant"));
         state.addProperty("skillTreeEnabled", AutoActionModules.enabled("skill_tree"));
