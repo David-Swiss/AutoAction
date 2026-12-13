@@ -36,13 +36,12 @@ public final class AutoMineController {
         if (client.player == null || client.level == null
                 || !AutoActionModules.enabled("auto_mine")
                 || HazardScanner.shouldPauseMining()
-                || PlayerProximityMonitor.shouldPauseAutomation()
-                || !(client.hitResult instanceof BlockHitResult hit)) {
+                || PlayerProximityMonitor.shouldPauseAutomation()) {
             restoreIfNeeded(client);
             return;
         }
 
-        if (!(client.hitResult instanceof BlockHitResult)) {
+        if (!(client.hitResult instanceof BlockHitResult hit)) {
             if (scanCooldown-- <= 0) {
                 scanCooldown = 5;
                 acquireVisibleOreTarget(client);
