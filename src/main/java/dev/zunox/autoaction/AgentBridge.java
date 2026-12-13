@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.core.component.DataComponents;
 
@@ -121,8 +122,10 @@ public final class AgentBridge {
         }
         state.add("inventory", inventory);
         JsonArray armor = new JsonArray();
-        for (ItemStack stack : client.player.getInventory().armor) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = client.player.getItemBySlot(slot);
             JsonObject piece = new JsonObject();
+            piece.addProperty("slot", slot.getName());
             piece.addProperty("id", stack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
             piece.addProperty("damageable", stack.isDamageableItem());
             if (stack.isDamageableItem()) {
