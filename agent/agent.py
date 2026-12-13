@@ -79,6 +79,23 @@ class ExperienceMemory:
                 updated_at INTEGER NOT NULL
             )
         """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS waypoints (
+                name TEXT PRIMARY KEY,
+                dimension TEXT NOT NULL,
+                x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+        """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS failures (
+                id INTEGER PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                dimension TEXT NOT NULL,
+                action TEXT NOT NULL,
+                reason TEXT NOT NULL
+            )
+        """)
         self.db.commit()
 
     def record(self, state, action, outcome):
@@ -118,6 +135,63 @@ class ExperienceMemory:
     def clear_task(self):
         self.db.execute("DELETE FROM agent_state WHERE key='active_task'")
         self.db.commit()
+
+    def record_observation(self, state):
+        """Persist the latest observed state for session recovery and diagnostics."""
+        encoded = json.dumps(state, separators=(",", ":"), ensure_ascii=False)
+        self.db.execute(
+            "INSERT INTO agent_state(key,value,updated_at) VALUES('last_observation',?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (encoded, int(time.time())))
+        self.db.commit()
+
+    def load_last_observation(self):
+        row = self.db.execute(
+            "SELECT value FROM agent_state WHERE key='last_observation'").fetchone()
+        if row is None:
+            return None
+        try:
+            value = json.loads(row[0])
+        except (TypeError, json.JSONDecodeError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def save_waypoint(self, name, dimension, x, y, z):
+        """Upsert a named, dimension-aware waypoint without touching existing experience data."""
+        clean_name = str(name).strip()
+        if not clean_name or len(clean_name) > 64:
+            raise ValueError("Waypoint name must contain 1 to 64 characters")
+        self.db.execute(
+            "INSERT INTO waypoints(name,dimension,x,y,z,updated_at) VALUES(?,?,?,?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET dimension=excluded.dimension,x=excluded.x,"
+            "y=excluded.y,z=excluded.z,updated_at=excluded.updated_at",
+            (clean_name, str(dimension), float(x), float(y), float(z), int(time.time())))
+        self.db.commit()
+
+    def list_waypoints(self, dimension=None):
+        if dimension is None:
+            rows = self.db.execute(
+                "SELECT name,dimension,x,y,z FROM waypoints ORDER BY name").fetchall()
+        else:
+            rows = self.db.execute(
+                "SELECT name,dimension,x,y,z FROM waypoints WHERE dimension=? ORDER BY name",
+                (str(dimension),)).fetchall()
+        return [{"name": name, "dimension": dim, "x": x, "y": y, "z": z}
+                for name, dim, x, y, z in rows]
+
+    def record_failure(self, state, action, reason):
+        """Record a suspected failure; it does not infer a cause beyond the supplied reason."""
+        self.db.execute(
+            "INSERT INTO failures(created_at,dimension,action,reason) VALUES(?,?,?,?)",
+            (int(time.time()), str(state.get("dimension", "unknown")),
+             json.dumps(action, separators=(",", ":")), str(reason)[:160]))
+        self.db.commit()
+
+    def failure_summary(self, dimension, limit=8):
+        rows = self.db.execute(
+            "SELECT action,reason FROM failures WHERE dimension=? ORDER BY id DESC LIMIT ?",
+            (str(dimension), max(1, min(50, int(limit))))).fetchall()
+        return [{"action": json.loads(action), "reason": reason} for action, reason in rows]
 
     def close(self):
         self.db.close()
@@ -227,6 +301,10 @@ def main():
                         help="World coordinates for local A* navigation (saved for restart)")
     parser.add_argument("--clear-task", action="store_true",
                         help="Forget the saved navigation task")
+    parser.add_argument("--save-waypoint", nargs=4, metavar=("NAME", "X", "Y", "Z"),
+                        help="Save a named waypoint in the local SQLite memory")
+    parser.add_argument("--list-waypoints", action="store_true",
+                        help="List saved waypoints")
     parser.add_argument("--memory-file", default=None)
     args = parser.parse_args()
 
@@ -236,6 +314,17 @@ def main():
         raise SystemExit("Die AutoAction-Token-Datei ist leer.")
     memory_path = Path(args.memory_file).expanduser() if args.memory_file else token_path.with_name("autoaction-agent-memory.sqlite")
     memory = ExperienceMemory(memory_path)
+    if args.save_waypoint:
+        name, x, y, z = args.save_waypoint
+        memory.save_waypoint(name, "unknown", float(x), float(y), float(z))
+        print("Waypoint gespeichert:", name, x, y, z)
+    if args.list_waypoints:
+        for waypoint in memory.list_waypoints():
+            print("Waypoint:", waypoint)
+        if not memory.list_waypoints():
+            print("Keine gespeicherten Waypoints.")
+        memory.close()
+        return
     if args.clear_task:
         memory.clear_task()
     if args.goal:
@@ -270,6 +359,8 @@ def main():
                 time.sleep(2)
                 continue
             state = observation.get("state", {})
+            if isinstance(state, dict) and state.get("inWorld"):
+                memory.record_observation(state)
             if not state.get("inWorld"):
                 previous_state = None
                 previous_position = None
@@ -296,6 +387,9 @@ def main():
                          and current_position != previous_position)
                 outcome = "movement_observed" if moved else "no_movement_observed"
                 memory.record(previous_state, previous_action, outcome)
+                if previous_action.get("keys") and not moved:
+                    memory.record_failure(previous_state, previous_action,
+                                          "no_movement_observed; possible obstruction or blocked action")
 
             decision = {"keys": [], "ticks": 1}
             if active_goal:
