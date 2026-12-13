@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 public final class AutoActionModules {
-    public enum Category { PLAYER, NAVIGATION, MOVEMENT, INVENTORY, HUD, SAFETY }
+    public enum Category { PLAYER, NAVIGATION, MOVEMENT, INVENTORY, ECONOMY, COMBAT, PROGRESSION, HUD, SAFETY }
     public record Module(String id, String name, String description, Category category) {}
     private static final Map<String, Module> MODULES = new LinkedHashMap<>();
     private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
@@ -27,6 +27,9 @@ public final class AutoActionModules {
         register("auto_totem", "AutoTotem", "Equip a carried totem into the offhand and warn when none is available", Category.INVENTORY);
         register("durability_alert", "Durability Alert", "Warn when inventory equipment is close to breaking", Category.SAFETY);
         register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
+        register("economy_assistant", "Economy Assistant", "Inspect /ah, /shop and /baltop once per server without purchases", Category.ECONOMY);
+        register("mob_combat", "Mob Combat", "Defend against nearby hostile mobs; never target players or passive mobs", Category.COMBAT);
+        register("skill_tree", "Skill Tree", "Show unlocked survival, combat and economy skills", Category.PROGRESSION);
         register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
         register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
         register("auto_escape", "AutoEscape", "Automatically moves away from nearby players using a checked safe step", Category.SAFETY);
