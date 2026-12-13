@@ -240,7 +240,11 @@ public final class AgentBridge {
         state.addProperty("airSupply", client.player.getAirSupply());
         state.addProperty("dimension", client.level.dimension().toString());
         var serverData = client.getCurrentServer();
-        state.addProperty("serverId", serverData == null ? "singleplayer" : serverData.ip.toLowerCase());
+        String serverId = serverData == null ? "singleplayer" : serverData.ip.toLowerCase();
+        if (serverData == null && client.getSingleplayerServer() != null) {
+            serverId = "singleplayer:" + client.getSingleplayerServer().getWorldData().getLevelName();
+        }
+        state.addProperty("serverId", serverId);
         state.addProperty("balanceMessage", latestBalanceMessage);
         state.addProperty("gameTime", client.level.getGameTime());
         state.addProperty("raining", client.level.isRaining());
@@ -397,7 +401,7 @@ public final class AgentBridge {
             }
             if ("check_balance".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
-                CHAT_COMMANDS.offer("bal");
+                latestBalanceMessage = "";\n                CHAT_COMMANDS.offer("bal");
                 JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
