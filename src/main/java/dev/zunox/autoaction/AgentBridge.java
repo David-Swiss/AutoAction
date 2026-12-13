@@ -178,6 +178,8 @@ public final class AgentBridge {
         state.add("armor", armor);
         ItemStack selectedStack = client.player.getMainHandItem();
         state.addProperty("heldItem", selectedStack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString());
+        ItemStack offhandStack = client.player.getOffhandItem();
+        state.addProperty("offhandItem", offhandStack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(offhandStack.getItem()).toString());
 
         // Compact local perception window. Only loaded client-world blocks are observed.
         if (blockScanCooldown <= 0) {
