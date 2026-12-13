@@ -420,7 +420,7 @@ public final class AgentBridge {
             if ("server_command".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
                 String command = request.has("command") ? request.get("command").getAsString().toLowerCase() : "";
-                if (!Set.of("bal", "ah", "shop", "sell", "baltop", "pay").contains(command)) {
+                if (!Set.of("bal", "ah", "shop", "baltop").contains(command)) {
                     write(writer, error("command_not_allowlisted")); return;
                 }
                 CHAT_COMMANDS.offer(command);
