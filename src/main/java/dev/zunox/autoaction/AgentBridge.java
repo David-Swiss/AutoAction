@@ -48,6 +48,8 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<GuiClick> GUI_CLICKS = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
+    private static volatile String latestBalanceMessage = "";
 
     private static volatile boolean running;
     private static volatile String token;
@@ -59,6 +61,10 @@ public final class AgentBridge {
     private static JsonArray cachedNearbyBlocks = new JsonArray();
 
     private AgentBridge() {}
+
+    public static void recordBalanceMessage(String message) {
+        if (message != null && !message.isBlank()) latestBalanceMessage = message.length() > 300 ? message.substring(0, 300) : message;
+    }
 
     public static synchronized void start() {
         if (serverThread != null) return;
@@ -83,6 +89,7 @@ public final class AgentBridge {
         COMMANDS.clear();
         GUI_CLICKS.clear();
         GUI_CLOSES.clear();
+        CHAT_COMMANDS.clear();
         activeKeys = Set.of();
         activeTicks = 0;
     }
@@ -232,6 +239,9 @@ public final class AgentBridge {
         state.addProperty("inWater", client.player.isInWater());
         state.addProperty("airSupply", client.player.getAirSupply());
         state.addProperty("dimension", client.level.dimension().toString());
+        var serverData = client.getCurrentServer();
+        state.addProperty("serverId", serverData == null ? "singleplayer" : serverData.ip.toLowerCase());
+        state.addProperty("balanceMessage", latestBalanceMessage);
         state.addProperty("gameTime", client.level.getGameTime());
         state.addProperty("raining", client.level.isRaining());
         state.addProperty("thundering", client.level.isThundering());
@@ -258,6 +268,11 @@ public final class AgentBridge {
         }
         state.add("nearbyEntities", nearbyEntities);
         latestState = state;
+
+        String chatCommand;
+        while ((chatCommand = CHAT_COMMANDS.poll()) != null) {
+            if (AutoActionModules.enabled("ai_agent") && client.player.connection != null) client.player.connection.sendCommand(chatCommand);
+        }
 
         Integer closeContainerId;
         while ((closeContainerId = GUI_CLOSES.poll()) != null) {
@@ -379,6 +394,11 @@ public final class AgentBridge {
                 response.add("state", latestState.deepCopy());
                 write(writer, response);
                 return;
+            }
+            if ("check_balance".equals(type)) {
+                if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
+                CHAT_COMMANDS.offer("bal");
+                JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) {
