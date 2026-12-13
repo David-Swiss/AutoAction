@@ -1,83 +1,199 @@
 #!/usr/bin/env python3
-"""AutoAction local AI runner (standard library only).
+"""AutoAction local agent: guarded decision loop with durable, local experience memory.
 
-The runner talks only to the Minecraft mod on localhost and to a local Ollama
-server. It never exposes the bridge to the network.
+The agent only controls short movement inputs exposed by AgentBridge. It does not
+mine, attack, use items, craft, chat, or issue server commands.
 """
 import argparse
 import json
 import os
+import random
+import socket
+import sqlite3
 import time
+import urllib.error
 import urllib.request
+from pathlib import Path
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak"}
 BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = 38761
+MAX_ACTION_TICKS = 4
+MAX_HEALTH_FOR_MOVEMENT = 6.0
+KNOWLEDGE_FILE = Path(__file__).with_name("knowledge.json")
 
 
-def request_bridge(token, payload):
+def request_bridge(token, payload, timeout=2.0):
     data = {"token": token, **payload}
-    req = urllib.request.Request(
-        f"http://{BRIDGE_HOST}:{BRIDGE_PORT}/",
-        data=(json.dumps(data) + "\n").encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    # The mod uses a tiny line-based TCP protocol, not HTTP. Use a raw socket below.
-    import socket
-    with socket.create_connection((BRIDGE_HOST, BRIDGE_PORT), timeout=2) as sock:
-        sock.sendall((json.dumps(data) + "\n").encode("utf-8"))
-        response = b""
-        while not response.endswith(b"\n"):
+    encoded = (json.dumps(data, separators=(",", ":")) + "\n").encode("utf-8")
+    with socket.create_connection((BRIDGE_HOST, BRIDGE_PORT), timeout=timeout) as sock:
+        sock.settimeout(timeout)
+        sock.sendall(encoded)
+        response = bytearray()
+        while len(response) <= 8192:
             chunk = sock.recv(4096)
             if not chunk:
                 break
-            response += chunk
-    return json.loads(response.decode("utf-8")) if response else {"ok": False, "error": "empty_response"}
+            response.extend(chunk)
+            if response.endswith(b"\n"):
+                break
+    if not response:
+        return {"ok": False, "error": "empty_response"}
+    try:
+        parsed = json.loads(response.decode("utf-8").strip())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return {"ok": False, "error": "invalid_response"}
+    return parsed if isinstance(parsed, dict) else {"ok": False, "error": "invalid_response"}
 
 
-def ask_local_model(ollama_url, model, state):
-    prompt = (
-        "You control a Minecraft character through a restricted movement interface. "
-        "Choose one short safe movement action based only on this state. "
-        "Return ONLY JSON: {\"keys\":[...],\"ticks\":1}. "
-        "Allowed keys: forward, back, left, right, jump, sneak. "
-        "Use 1-6 ticks. Do not invent world details. If uncertain, return {\"keys\":[],\"ticks\":1}. "
-        "No combat, no attacking, no item use, no chat, no commands.\n"
-        f"Observed state: {json.dumps(state, separators=(',', ':'))}"
+def load_knowledge():
+    try:
+        data = json.loads(KNOWLEDGE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+class ExperienceMemory:
+    """Small local SQLite journal; it stores observations, not personal data."""
+    def __init__(self, path):
+        self.path = str(path)
+        self.db = sqlite3.connect(self.path)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS experiences (
+                id INTEGER PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                dimension TEXT NOT NULL,
+                x REAL, y REAL, z REAL, health REAL,
+                action TEXT NOT NULL,
+                outcome TEXT NOT NULL
+            )
+        """)
+        self.db.commit()
+
+    def record(self, state, action, outcome):
+        self.db.execute(
+            "INSERT INTO experiences(created_at,dimension,x,y,z,health,action,outcome) VALUES(?,?,?,?,?,?,?,?)",
+            (int(time.time()), str(state.get("dimension", "unknown")),
+             state.get("x"), state.get("y"), state.get("z"), state.get("health"),
+             json.dumps(action, separators=(",", ":")), outcome))
+        self.db.commit()
+
+    def summary(self, dimension, limit=8):
+        rows = self.db.execute(
+            "SELECT action,outcome FROM experiences WHERE dimension=? ORDER BY id DESC LIMIT ?",
+            (str(dimension), limit)).fetchall()
+        return [{"action": json.loads(a), "outcome": outcome} for a, outcome in rows]
+
+    def close(self):
+        self.db.close()
+
+
+def validate_decision(value):
+    if not isinstance(value, dict):
+        return {"keys": [], "ticks": 1}
+    raw_keys = value.get("keys", [])
+    if not isinstance(raw_keys, list):
+        raw_keys = []
+    keys = []
+    for key in raw_keys:
+        if isinstance(key, str) and key in ALLOWED_KEYS and key not in keys:
+            keys.append(key)
+    # Never combine opposing directions.
+    if "forward" in keys and "back" in keys:
+        keys = [k for k in keys if k not in {"forward", "back"}]
+    if "left" in keys and "right" in keys:
+        keys = [k for k in keys if k not in {"left", "right"}]
+    try:
+        ticks = int(value.get("ticks", 1))
+    except (TypeError, ValueError):
+        ticks = 1
+    return {"keys": keys, "ticks": max(1, min(MAX_ACTION_TICKS, ticks))}
+
+
+def safe_fallback(state, previous_position=None):
+    """Conservative fallback: stop when uncertain or in a potentially unsafe state."""
+    try:
+        health = float(state.get("health", 20))
+    except (TypeError, ValueError):
+        health = 0
+    if health <= MAX_HEALTH_FOR_MOVEMENT or not state.get("onGround", False):
+        return {"keys": [], "ticks": 1}
+    pos = tuple(round(float(state.get(k, 0)), 1) for k in ("x", "y", "z"))
+    if previous_position == pos:
+        return {"keys": [], "ticks": 1}
+    # A single brief forward step is only a fallback in a known grounded state.
+    return {"keys": ["forward"], "ticks": 1}
+
+
+def ask_local_model(ollama_url, model, state, knowledge, memories):
+    system = (
+        "Du bist der vorsichtige Bewegungsplaner einer Minecraft-Client-Mod. "
+        "Du darfst ausschließlich kurze Bewegungsentscheidungen treffen. "
+        "Keine Angriffe, kein Minen, keine Items, kein Crafting, kein Chat und keine Befehle. "
+        "Erfinde keine Weltinformationen. Bei Unsicherheit oder Gefahr: anhalten."
     )
+    context = {
+        "beobachtung": state,
+        "spielwissen": knowledge.get("movement_safety", {}),
+        "erfahrungen_dieser_dimension": memories,
+        "ausgabeformat": {"keys": ["forward"], "ticks": 1},
+        "erlaubte_tasten": sorted(ALLOWED_KEYS),
+        "regeln": [
+            "Nur keys und ticks zurückgeben.",
+            "Maximal 4 Ticks pro Entscheidung.",
+            "Bei niedriger Gesundheit, fehlendem Boden oder Unsicherheit anhalten.",
+            "Keine gegensätzlichen Richtungen gleichzeitig."
+        ]
+    }
     body = json.dumps({
-        "model": model,
-        "stream": False,
-        "format": "json",
-        "messages": [{"role": "user", "content": prompt}],
+        "model": model, "stream": False, "format": "json",
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": json.dumps(context, ensure_ascii=False)}
+        ],
+        "options": {"temperature": 0.15}
     }).encode("utf-8")
     req = urllib.request.Request(
-        ollama_url.rstrip("/") + "/api/chat",
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as response:
+        ollama_url.rstrip("/") + "/api/chat", data=body,
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as response:
         result = json.loads(response.read().decode("utf-8"))
-    return json.loads(result["message"]["content"])
+    content = result.get("message", {}).get("content", "{}")
+    return validate_decision(json.loads(content))
+
+
+def position_of(state):
+    try:
+        return tuple(round(float(state[k]), 2) for k in ("x", "y", "z"))
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run a local AI agent for AutoAction.")
-    parser.add_argument("--token-file", required=True, help="Path to config/autoaction-agent.token")
+    parser = argparse.ArgumentParser(description="AutoAction local AI agent")
+    parser.add_argument("--token-file", required=True)
     parser.add_argument("--model", default=os.environ.get("AUTOACTION_MODEL", "qwen2.5:3b"))
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
-    parser.add_argument("--interval", type=float, default=0.8)
+    parser.add_argument("--interval", type=float, default=1.0)
+    parser.add_argument("--memory-file", default=None)
     args = parser.parse_args()
 
-    with open(args.token_file, "r", encoding="utf-8") as handle:
-        token = handle.read().strip()
+    token_path = Path(args.token_file).expanduser()
+    token = token_path.read_text(encoding="utf-8").strip()
     if not token:
-        raise SystemExit("The AutoAction token file is empty.")
+        raise SystemExit("Die AutoAction-Token-Datei ist leer.")
+    memory_path = Path(args.memory_file).expanduser() if args.memory_file else token_path.with_name("autoaction-agent-memory.sqlite")
+    memory = ExperienceMemory(memory_path)
+    knowledge = load_knowledge()
+    previous_position = None
+    previous_state = None
+    previous_action = {"keys": [], "ticks": 1}
+    last_model_error = 0.0
 
-    print("AutoAction Agent läuft. Beenden mit STRG+C.")
-    print("Voraussetzung: AutoAction-Modul 'KI-Agent' ist im Spiel aktiviert.")
+    print("AutoAction Agent gestartet. STRG+C beendet ihn.")
+    print("Lokale Erfahrungsdaten:", memory_path)
+    print("Hinweis: Diese Version plant nur kurze Bewegungen; sie kann Minecraft noch nicht selbstständig durchspielen.")
     try:
         while True:
             observation = request_bridge(token, {"type": "observe"})
@@ -87,24 +203,56 @@ def main():
                 continue
             state = observation.get("state", {})
             if not state.get("inWorld"):
+                previous_state = None
+                previous_position = None
                 time.sleep(1)
                 continue
+
+            current_position = position_of(state)
+            if previous_state is not None:
+                moved = (current_position is not None and previous_position is not None
+                         and current_position != previous_position)
+                outcome = "movement_observed" if moved else "no_movement_observed"
+                memory.record(previous_state, previous_action, outcome)
+
+            decision = {"keys": [], "ticks": 1}
             try:
-                decision = ask_local_model(args.ollama_url, args.model, state)
-                keys = [key for key in decision.get("keys", []) if key in ALLOWED_KEYS]
-                ticks = max(1, min(6, int(decision.get("ticks", 1))))
-                result = request_bridge(token, {"type": "action", "keys": keys, "ticks": ticks})
-                print(f"KI-Aktion: {keys or ['stop']} ({ticks} Ticks) | {result.get('ok')}")
-            except Exception as exc:
-                print("KI-Verbindung fehlgeschlagen:", exc)
-                time.sleep(2)
-            time.sleep(max(0.3, args.interval))
+                memories = memory.summary(state.get("dimension", "unknown"))
+                decision = ask_local_model(args.ollama_url, args.model, state, knowledge, memories)
+                last_model_error = 0.0
+            except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError) as exc:
+                now = time.monotonic()
+                if now - last_model_error > 10:
+                    print("Lokales Modell nicht verfügbar; Agent hält an:", exc)
+                    last_model_error = now
+                decision = {"keys": [], "ticks": 1}
+
+            try:
+                health = float(state.get("health", 0))
+            except (TypeError, ValueError):
+                health = 0
+            if health <= MAX_HEALTH_FOR_MOVEMENT or not state.get("onGround", False):
+                decision = {"keys": [], "ticks": 1}
+
+            result = request_bridge(token, {
+                "type": "action", "keys": decision["keys"], "ticks": decision["ticks"]})
+            if result.get("ok"):
+                print("KI:", decision["keys"] or ["STOP"], "|", decision["ticks"], "Ticks")
+                previous_action = decision
+                previous_state = state
+                previous_position = current_position
+            else:
+                print("Aktion abgelehnt:", result.get("error", "unbekannt"))
+                previous_state = None
+            time.sleep(max(0.5, min(5.0, args.interval)))
     except KeyboardInterrupt:
+        print("\nAgent wird gestoppt.")
+    finally:
         try:
             request_bridge(token, {"type": "action", "keys": [], "ticks": 1})
-        except Exception:
+        except OSError:
             pass
-        print("\nAgent beendet.")
+        memory.close()
 
 
 if __name__ == "__main__":
