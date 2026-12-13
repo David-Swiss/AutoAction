@@ -32,6 +32,13 @@ public final class AutoMineController {
 
     private AutoMineController() {}
 
+    /** True only for blocks explicitly supported by AutoMine. */
+    public static boolean isSupportedOre(BlockState state) {
+        if (state == null || state.isAir() || !state.getFluidState().isEmpty()) return false;
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        return ORE_IDS.contains(id);
+    }
+
     public static void tick(Minecraft client) {
         if (client.player == null || client.level == null
                 || !AutoActionModules.enabled("auto_mine")
@@ -51,7 +58,7 @@ public final class AutoMineController {
         scanCooldown = 0;
         BlockState target = client.level.getBlockState(hit.getBlockPos());
         String targetId = BuiltInRegistries.BLOCK.getKey(target.getBlock()).toString();
-        if (!ORE_IDS.contains(targetId) || target.isAir() || !target.getFluidState().isEmpty()) {
+        if (!isSupportedOre(target)) {
             restoreIfNeeded(client);
             return;
         }
