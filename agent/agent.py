@@ -334,7 +334,8 @@ def main():
     if args.plan_craft:
         item_id, count = args.plan_craft
         try:
-            plan = plan_crafting(item_id, count, [])
+            last_state = memory.load_last_observation() or {}
+            plan = plan_crafting(item_id, count, last_state.get("inventory", []))
         except ValueError as exc:
             memory.close()
             raise SystemExit(str(exc))
