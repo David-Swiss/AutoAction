@@ -12,6 +12,12 @@ class AgentDecisionTests(unittest.TestCase):
             {"keys": ["forward", "jump"], "ticks": 4},
         )
 
+    def test_allows_guarded_vehicle_controls(self):
+        self.assertEqual(
+            validate_decision({"keys": ["forward", "sprint", "use"], "ticks": 3}),
+            {"keys": ["forward", "sprint", "use"], "ticks": 3},
+        )
+
     def test_removes_conflicting_directions(self):
         self.assertEqual(
             validate_decision({"keys": ["forward", "back", "left", "right"], "ticks": 2}),
