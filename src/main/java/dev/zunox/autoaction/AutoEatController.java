@@ -38,7 +38,7 @@ public final class AutoEatController {
         int bestSlot = findBestFood(inventory, player);
         if (bestSlot < 0) return;
         originalSlot = inventory.getSelectedSlot();
-        inventory.selected = bestSlot;
+        inventory.setSelectedSlot(bestSlot);
         remainingUseTicks = EAT_TICKS;
         client.options.keyUse.setDown(true);
     }
