@@ -42,6 +42,7 @@ public final class AutoActionModules {
     public static void toggle(String id) { setEnabled(id, !enabled(id)); }
     public static void tick(Minecraft client) {
         HazardScanner.tick(client);
+        BasicActionController.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
