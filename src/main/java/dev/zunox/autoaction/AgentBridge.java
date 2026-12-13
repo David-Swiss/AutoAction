@@ -50,6 +50,7 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
     private static volatile String latestBalanceMessage = "";
+    private static volatile JsonObject latestAgentStatus = new JsonObject();
 
     private static volatile boolean running;
     private static volatile String token;
@@ -67,6 +68,9 @@ public final class AgentBridge {
     public static void recordBalanceMessage(String message) {
         if (message != null && !message.isBlank()) latestBalanceMessage = message.length() > 300 ? message.substring(0, 300) : message;
     }
+
+    public static JsonObject dashboardState() { return latestState.deepCopy(); }
+    public static JsonObject dashboardStatus() { return latestAgentStatus.deepCopy(); }
 
     public static synchronized void start() {
         if (serverThread != null) return;
@@ -418,7 +422,16 @@ public final class AgentBridge {
                 write(writer, response);
                 return;
             }
-            if ("server_command".equals(type)) {
+            if ("agent_status".equals(type)) {
+                JsonObject status = request.has("status") && request.get("status").isJsonObject()
+                        ? request.getAsJsonObject("status").deepCopy() : new JsonObject();
+                latestAgentStatus = status;
+                JsonObject response = new JsonObject();
+                response.addProperty("ok", true);
+                write(writer, response);
+                return;
+            }
+            if ("server_command".equals(type))
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
                 String command = request.has("command") ? request.get("command").getAsString().toLowerCase() : "";
                 if (!Set.of("bal", "ah", "shop", "baltop").contains(command)) {
