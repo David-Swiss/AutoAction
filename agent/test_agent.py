@@ -13,6 +13,8 @@ class AgentDecisionTests(unittest.TestCase):
 
     def test_balance_message_detects_unknown_command(self):
         self.assertEqual(classify_economy_message("Unknown command: /bal"), "no_economy")
+        self.assertEqual(classify_economy_message("Unknown or incomplete command"), "no_economy")
+        self.assertEqual(classify_economy_message("Du hast keine Berechtigung"), "no_economy")
         self.assertEqual(classify_economy_message(""), "unknown")
 
     def test_server_economy_profile_and_features_persist(self):
