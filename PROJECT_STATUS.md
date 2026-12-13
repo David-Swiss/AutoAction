@@ -27,7 +27,7 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 | Automatische Inventarverwaltung | Geplant | Sortieren, Transfer, Platzmanagement und Item-Prioritäten fehlen. |
 | AutoSell | Implementiert – teilweise | Python-Agent verarbeitet klar betitelte Sell-GUIs und prüft Transfers; keine konfigurierbare Item-Whitelist und noch keine In-Game-Tests. |
 | Elytra- und Boots-Navigation | Geplant | Steuerung, Start/Landung, Hindernis- und Wasserwegplanung fehlen. |
-| Farming | Implementiert – teilweise | Sichtbare reife Standardfeldfrüchte werden erkannt und geerntet; Wiederbepflanzung und Lagerung fehlen. |
+| Farming | Implementiert – teilweise | Sichtbare reife Standardfeldfrüchte werden erkannt und geerntet; Wiederbepflanzung erfolgt mit passenden Samen aus der Hotbar. Lagerung fehlt; In-Game-Test ausstehend. |
 | Lagerverwaltung | Geplant | Kisten erkennen, Items zuordnen und Lagerbestände verwalten fehlen. |
 | Höhlen-, Biom- und Struktur-Erkundung | Geplant | Langstrecken-Erkundung und systematische Kartierung fehlen. |
 | Nether-Erkundung und Festungssuche | Geplant | Portalreise, sichere Navigation und Struktur-Erkennung fehlen. |
