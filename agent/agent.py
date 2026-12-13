@@ -508,13 +508,12 @@ def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
         if isinstance(menu, dict) and menu.get("open"):
             slots = menu.get("slots", [])
             items = []
-            seen = set()
             for slot in slots if isinstance(slots, list) else []:
                 item_id = str(slot.get("item", "minecraft:air"))
-                if item_id != "minecraft:air" and item_id not in seen:
-                    seen.add(item_id)
+                if item_id != "minecraft:air":
                     lore = slot.get("lore", []) if isinstance(slot.get("lore", []), list) else []
-                    items.append({"id": item_id, "name": str(slot.get("name", ""))[:80],
+                    items.append({"slot": slot.get("slot"), "id": item_id,
+                                  "name": str(slot.get("name", ""))[:80],
                                   "lore": [str(line)[:120] for line in lore[:8]],
                                   "priceText": extract_price_text(lore)})
                 if len(items) >= 24:
