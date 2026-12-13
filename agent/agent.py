@@ -775,6 +775,8 @@ def main():
             decision = mob_combat_decision(state, skill_tree["unlocked"]) or {"keys": [], "ticks": 1}
             if decision.get("target"):
                 pass
+            elif not state.get("autoWalkEnabled", False):
+                decision = {"keys": [], "ticks": 1}
             elif active_goal:
                 local_path = plan_local_path(state, active_goal)
                 if len(local_path) >= 2:
