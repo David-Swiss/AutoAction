@@ -12,8 +12,9 @@ public final class AutoActionModules {
 
     static {
         register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
-        register("hazard_scan", "Hazard Scanner", "Highlights lava, gravel and dangerous terrain", Category.NAVIGATION);
+        register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
         register("auto_mine", "AutoMine", "Hold the normal mining action", Category.PLAYER);
+        register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
         register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
         register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
         register("auto_totem", "AutoTotem", "Keep track of offhand totem status", Category.INVENTORY);
