@@ -259,7 +259,8 @@ public final class AgentBridge {
 
         GuiClick guiClick;
         while ((guiClick = GUI_CLICKS.poll()) != null) {
-            if (client.gui.screen() != null && client.player.containerMenu != client.player.inventoryMenu
+            if (AutoActionModules.enabled("ai_agent") && client.gui.screen() != null
+                    && client.player.containerMenu != client.player.inventoryMenu
                     && client.player.containerMenu.containerId == guiClick.containerId()
                     && guiClick.slot() < client.player.containerMenu.slots.size()
                     && client.gameMode != null) {
