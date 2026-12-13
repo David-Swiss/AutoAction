@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from agent import validate_decision, position_of, safe_fallback
+from agent import ExperienceMemory, validate_decision, position_of, safe_fallback
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -28,6 +30,21 @@ class AgentDecisionTests(unittest.TestCase):
     def test_fallback_stops_when_air_supply_is_invalid(self):
         state = {"health": 20, "hunger": 20, "onGround": True, "airSupply": "unknown"}
         self.assertEqual(safe_fallback(state), {"keys": [], "ticks": 1})
+
+
+    def test_active_task_survives_memory_reopen(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "memory.sqlite"
+            first = ExperienceMemory(db_path)
+            task = {"type": "navigate", "goal": [120.0, 64.0, -35.0]}
+            first.save_task(task)
+            first.close()
+
+            second = ExperienceMemory(db_path)
+            self.assertEqual(second.load_task(), task)
+            second.clear_task()
+            self.assertIsNone(second.load_task())
+            second.close()
 
     def test_position_rounding(self):
         self.assertEqual(position_of({"x": 1.234, "y": 64, "z": -2.345}), (1.23, 64.0, -2.35))
