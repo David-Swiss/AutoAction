@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,7 @@ public final class AutoActionClient implements ClientModInitializer {
         ));
         AutoActionConfig.load();
         AgentBridge.start();
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> AgentBridge.recordBalanceMessage(message.getString()));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> AgentBridge.stop());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.consumeClick()) {
