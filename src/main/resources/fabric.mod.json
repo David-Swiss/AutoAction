@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "autoaction",
+  "version": "${version}",
+  "name": "AutoAction",
+  "description": "A modular Minecraft client utility with a clean neon interface.",
+  "authors": ["David-Swiss"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.zunox.autoaction.AutoActionClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.166.2"
+  }
+}
