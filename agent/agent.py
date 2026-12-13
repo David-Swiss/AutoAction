@@ -467,8 +467,10 @@ def classify_economy_message(message):
     money_terms = ("$", "€", "£", "coins", "coin", "balance", "geld", "money", "wallet", "kontostand")
     if any(term in text for term in money_terms) and re.search(r"\d", text):
         return "economy"
-    no_economy_terms = ("unknown command", "unbekannter befehl", "command not found",
-                        "you don't have permission", "not a valid command")
+    no_economy_terms = ("unknown command", "unknown or incomplete", "incomplete command",
+                        "unbekannter befehl", "befehl unbekannt", "command not found",
+                        "you don't have permission", "keine berechtigung",
+                        "not a valid command", "command does not exist")
     if any(term in text for term in no_economy_terms):
         return "no_economy"
     return "unknown"
