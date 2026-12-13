@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import java.util.List;
 
 public final class AutoActionScreen extends Screen {
     private static final int BG = 0xF20A1020;
@@ -12,6 +13,9 @@ public final class AutoActionScreen extends Screen {
     private static final int NEON = 0xFF65FF9A;
     private static final int MUTED = 0xFF91A4B8;
     private AutoActionModules.Category selected = AutoActionModules.Category.NAVIGATION;
+    private int modulePage;
+    private List<AutoActionModules.Module> visibleModules = List.of();
+    private int pageCount = 1;
 
     public AutoActionScreen() { super(Component.literal("AutoAction")); }
 
@@ -27,21 +31,37 @@ public final class AutoActionScreen extends Screen {
             final AutoActionModules.Category target = category;
             addRenderableWidget(Button.builder(Component.literal(categoryLabel(category)), button -> {
                 selected = target;
+                modulePage = 0;
                 refreshControls();
             }).bounds(left + 10, top + 62 + tabIndex * 30, 130, 24).build());
             tabIndex++;
         }
 
-        int y = top + 68;
-        for (AutoActionModules.Module module : AutoActionModules.all().values()) {
-            if (module.category() != selected) continue;
+        visibleModules = AutoActionModules.all().values().stream()
+                .filter(module -> module.category() == selected).toList();
+        pageCount = Math.max(1, (visibleModules.size() + 3) / 4);
+        modulePage = Math.max(0, Math.min(modulePage, pageCount - 1));
+        int start = modulePage * 4;
+        int end = Math.min(visibleModules.size(), start + 4);
+        for (int i = start; i < end; i++) {
+            AutoActionModules.Module module = visibleModules.get(i);
+            int y = top + 68 + (i - start) * 43;
             addRenderableWidget(Button.builder(
                     Component.literal(module.name() + (AutoActionModules.enabled(module.id()) ? "  ON" : "  OFF")),
                     button -> {
                         AutoActionModules.toggle(module.id());
                         rebuildWidgets();
                     }).bounds(panelLeft + 16, y, 318, 25).build());
-            y += 39;
+        }
+        if (pageCount > 1) {
+            addRenderableWidget(Button.builder(Component.literal("<"), button -> {
+                modulePage = Math.max(0, modulePage - 1);
+                refreshControls();
+            }).bounds(panelLeft + 16, top + 244, 58, 22).build());
+            addRenderableWidget(Button.builder(Component.literal(">"), button -> {
+                modulePage = Math.min(pageCount - 1, modulePage + 1);
+                refreshControls();
+            }).bounds(panelLeft + 276, top + 244, 58, 22).build());
         }
 
         addRenderableWidget(Button.builder(Component.literal("ALLE STOPPEN"), button -> {
@@ -79,11 +99,15 @@ public final class AutoActionScreen extends Screen {
             if (AutoActionModules.enabled(id)) active++;
         }
         graphics.text(font, active + " AKTIV  /  " + AutoActionModules.all().size() + " MODULE", left + 166, top + 36, MUTED, false);
-        int rowY = top + 68;
-        for (AutoActionModules.Module module : AutoActionModules.all().values()) {
-            if (module.category() != selected) continue;
+        for (int i = 0; i < visibleModules.size(); i++) {
+            int pageStart = modulePage * 4;
+            if (i < pageStart || i >= pageStart + 4) continue;
+            AutoActionModules.Module module = visibleModules.get(i);
+            int rowY = top + 68 + (i - pageStart) * 43;
             graphics.text(font, module.description(), left + 166, rowY + 27, MUTED, false);
-            rowY += 39;
+        }
+        if (pageCount > 1) {
+            graphics.text(font, (modulePage + 1) + " / " + pageCount, left + 330, top + 250, MUTED, false);
         }
         graphics.text(font, "ALT GR  •  MENU", left + 18, top + 306, MUTED, false);
     }
