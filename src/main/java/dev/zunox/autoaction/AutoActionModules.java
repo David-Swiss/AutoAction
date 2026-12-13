@@ -20,7 +20,6 @@ public final class AutoActionModules {
         register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
         register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
         register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
-        register("auto_trident", "AutoTrident", "Riptide travel assistant", Category.MOVEMENT);
         register("auto_escape", "AutoEscape", "Player proximity warning and escape controls", Category.SAFETY);
         register("coordinates", "Coordinates", "Show current position and target", Category.HUD);
         register("keystrokes", "Keystrokes", "Show currently pressed movement keys", Category.HUD);
