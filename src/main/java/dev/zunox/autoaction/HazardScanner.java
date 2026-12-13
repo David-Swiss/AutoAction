@@ -10,19 +10,19 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Conservative client-side hazard scanner.
- *
- * Only examines chunks already loaded by the client. It warns about hazards;
- * it does not pretend to know terrain in unloaded chunks or move the player.
+ * Only examines chunks already loaded by the client.
  */
 public final class HazardScanner {
     private static int tickCounter;
     private static String lastWarning = "";
+    private static boolean gravelThreat;
 
     private HazardScanner() {}
 
     public static void tick(Minecraft client) {
         if (!AutoActionModules.enabled("hazard_scan")) {
             lastWarning = "";
+            gravelThreat = false;
             return;
         }
         if (client.player == null || client.level == null) return;
@@ -38,11 +38,17 @@ public final class HazardScanner {
         }
     }
 
+    /** True while nearby gravel could fall into the player's immediate area. */
+    public static boolean shouldPauseMining() {
+        return AutoActionModules.enabled("hazard_scan") && gravelThreat;
+    }
+
     static String scan(Level level, BlockPos origin) {
         String nearest = "";
         double nearestDistance = Double.MAX_VALUE;
+        gravelThreat = false;
 
-        // Scan a compact volume around the player. Never request unloaded chunks.
+        // Scan a compact volume. Unloaded chunks are deliberately ignored.
         for (int x = -4; x <= 4; x++) {
             for (int y = -2; y <= 4; y++) {
                 for (int z = -4; z <= 4; z++) {
@@ -51,6 +57,7 @@ public final class HazardScanner {
 
                     BlockState state = level.getBlockState(pos);
                     String type = null;
+                    boolean closeToPlayer = Math.abs(x) <= 2 && Math.abs(z) <= 2;
 
                     if (state.is(Blocks.LAVA) || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
                         type = "Lava in der Nähe";
@@ -58,9 +65,12 @@ public final class HazardScanner {
                             && level.hasChunkAt(pos.below())
                             && level.getBlockState(pos.below()).isAir()) {
                         type = state.is(Blocks.GRAVEL) ? "Fallender Kies" : "Fallender Block";
-                    } else if ((state.is(Blocks.GRAVEL) || state.is(Blocks.SAND))
-                            && y >= 2 && y <= 4) {
+                        if (state.is(Blocks.GRAVEL) && closeToPlayer && y >= -1 && y <= 4) {
+                            gravelThreat = true;
+                        }
+                    } else if ((state.is(Blocks.GRAVEL) || state.is(Blocks.SAND)) && y >= 2 && y <= 4) {
                         type = state.is(Blocks.GRAVEL) ? "Kies über dir" : "Sand über dir";
+                        if (state.is(Blocks.GRAVEL) && closeToPlayer) gravelThreat = true;
                     } else if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)
                             || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.CAMPFIRE)
                             || state.is(Blocks.SOUL_CAMPFIRE)) {
