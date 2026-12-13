@@ -325,7 +325,8 @@ public final class AgentBridge {
             return;
         }
 
-        if (!AutoActionModules.enabled("ai_agent") || client.gui.screen() != null) {
+        if (!AutoActionModules.enabled("ai_agent")
+                || (client.gui.screen() != null && !(client.gui.screen() instanceof AutoActionScreen))) {
             COMMANDS.clear();
             activeKeys = Set.of();
             activeTicks = 0;
