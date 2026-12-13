@@ -58,6 +58,7 @@ public final class AutoActionModules {
         AutoFishingController.tick(client);
         InventorySafetyMonitor.tick(client);
         AgentBridge.tick(client);
+        AutoEscapeController.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
