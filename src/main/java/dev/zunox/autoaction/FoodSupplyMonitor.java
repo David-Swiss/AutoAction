@@ -4,7 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.FoodProperties;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.core.component.DataComponents;
 
 /** Counts edible supplies and gives low-stock reminders. */
 public final class FoodSupplyMonitor {
@@ -36,7 +37,7 @@ public final class FoodSupplyMonitor {
         int count = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            FoodProperties food = stack.getFoodProperties(player);
+            FoodProperties food = stack.get(DataComponents.FOOD);
             if (food != null) count += stack.getCount();
         }
         return count;
