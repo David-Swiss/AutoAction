@@ -182,6 +182,14 @@ public final class AgentBridge {
         state.addProperty("dimension", client.level.dimension().toString());
         latestState = state;
 
+        if (AutoActionModules.enabled("auto_escape") && playerNearby) {
+            COMMANDS.clear();
+            activeKeys = Set.of();
+            activeTicks = 0;
+            release(client);
+            return;
+        }
+
         if (!AutoActionModules.enabled("ai_agent") || client.gui.screen() != null) {
             COMMANDS.clear();
             activeKeys = Set.of();
