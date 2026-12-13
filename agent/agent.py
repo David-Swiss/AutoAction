@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import random
+import re
 import socket
 import sqlite3
 import time
@@ -201,6 +202,14 @@ class ExperienceMemory:
                 reason TEXT NOT NULL
             )
         """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS server_economy (
+                server_id TEXT PRIMARY KEY,
+                mode TEXT NOT NULL,
+                balance_message TEXT NOT NULL,
+                checked_at INTEGER NOT NULL
+            )
+        """)
         self.db.commit()
 
     def record(self, state, action, outcome):
@@ -301,6 +310,19 @@ class ExperienceMemory:
             (str(dimension), max(1, min(50, int(limit))))).fetchall()
         return [{"action": json.loads(action), "reason": reason} for action, reason in rows]
 
+    def get_server_economy(self, server_id):
+        row = self.db.execute(
+            "SELECT mode,balance_message FROM server_economy WHERE server_id=?",
+            (str(server_id),)).fetchone()
+        return {"mode": row[0], "message": row[1]} if row else None
+
+    def save_server_economy(self, server_id, mode, message):
+        self.db.execute(
+            "INSERT INTO server_economy(server_id,mode,balance_message,checked_at) VALUES(?,?,?,?) "
+            "ON CONFLICT(server_id) DO UPDATE SET mode=excluded.mode,balance_message=excluded.balance_message,checked_at=excluded.checked_at",
+            (str(server_id), str(mode), str(message)[:300], int(time.time())))
+        self.db.commit()
+
     def close(self):
         self.db.close()
 
@@ -392,6 +414,20 @@ def ask_local_model(ollama_url, model, state, knowledge, memories):
     return validate_decision(json.loads(content))
 
 
+def classify_economy_message(message):
+    text = str(message or "").lower()
+    if not text:
+        return "unknown"
+    money_terms = ("$", "€", "£", "coins", "coin", "balance", "geld", "money", "wallet", "kontostand")
+    if any(term in text for term in money_terms) and re.search(r"\d", text):
+        return "economy"
+    no_economy_terms = ("unknown command", "unbekannter befehl", "command not found",
+                        "you don't have permission", "not a valid command")
+    if any(term in text for term in no_economy_terms):
+        return "no_economy"
+    return "unknown"
+
+
 def position_of(state):
     try:
         return tuple(round(float(state[k]), 2) for k in ("x", "y", "z"))
@@ -466,6 +502,9 @@ def main():
     previous_action = {"keys": [], "ticks": 1}
     last_model_error = 0.0
     last_progress_signature = None
+    pending_balance_server = None
+    pending_balance_since = 0.0
+    pending_balance_previous_message = ""
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
@@ -490,11 +529,35 @@ def main():
             if not state.get("inWorld"):
                 previous_state = None
                 previous_position = None
+                pending_balance_server = None
                 time.sleep(1)
                 continue
 
+            server_id = str(state.get("serverId") or state.get("dimension", "unknown"))
+            profile = memory.get_server_economy(server_id)
+            if profile is None:
+                now = time.monotonic()
+                if pending_balance_server != server_id:
+                    request_bridge(token, {"type": "check_balance"})
+                    pending_balance_server = server_id
+                    pending_balance_since = now
+                    pending_balance_previous_message = str(state.get("balanceMessage", ""))
+                    print(f"[Wirtschaft] Neuer Server erkannt ({server_id}); /bal wird geprüft.")
+                message = str(state.get("balanceMessage", ""))
+                mode = classify_economy_message(message) if message and message != pending_balance_previous_message else "unknown"
+                if mode == "unknown" and now - pending_balance_since < 12:
+                    time.sleep(1)
+                    continue
+                memory.save_server_economy(server_id, mode, message)
+                profile = {"mode": mode, "message": message}
+                print(f"[Wirtschaft] Modus für {server_id}: {mode} | Antwort: {message or 'keine eindeutige Antwort'}")
+                pending_balance_server = None
+            state["economyMode"] = profile["mode"]
+            state["economyBalanceMessage"] = profile["message"]
+
             progression = plan_progression(state)
             progress_signature = (
+                profile["mode"],
                 progression["stage"],
                 tuple((entry["id"], entry["missing"]) for entry in progression["missing"]),
                 progression["ready"],
@@ -504,7 +567,7 @@ def main():
                     f'{entry["label"]}: {entry["missing"]} fehlen'
                     for entry in progression["missing"]
                 ) or "keine fehlenden Inventar-Voraussetzungen erkannt"
-                print(f'[Fortschritt] {progression["goal"]} | {missing_text}')
+                print(f'[Fortschritt] {progression["goal"]} | {missing_text} | Wirtschaft: {profile["mode"]}')
                 last_progress_signature = progress_signature
 
             current_position = position_of(state)
