@@ -147,7 +147,7 @@ public final class AgentBridge {
             var menu = client.player.containerMenu;
             openMenu.addProperty("containerId", menu.containerId);
             openMenu.addProperty("type", menu.getClass().getSimpleName());
-            openMenu.addProperty("title", menu.getTitle().getString());
+            openMenu.addProperty("title", client.gui.screen().getTitle().getString());
             JsonArray menuSlots = new JsonArray();
             for (int slotIndex = 0; slotIndex < menu.slots.size() && slotIndex < 128; slotIndex++) {
                 var slot = menu.slots.get(slotIndex);
