@@ -46,6 +46,12 @@ class LocalAStarTests(unittest.TestCase):
         self.assertEqual(keys_for_step({"yaw": 0}, (1, 0, 0)), ["right"])
         self.assertEqual(keys_for_step({"yaw": 0}, (0, 0, 1)), ["forward"])
 
+    def test_short_final_approach_is_planned(self):
+        state = make_state()
+        path = plan_local_path(state, (2, 64, 0))
+        self.assertGreaterEqual(len(path), 2)
+        self.assertEqual(path[-1][0], 2)
+
     def test_invalid_goal_stops(self):
         self.assertEqual(plan_local_path({}, None), [])
 
