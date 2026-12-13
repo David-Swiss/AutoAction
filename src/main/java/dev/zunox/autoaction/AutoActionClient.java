@@ -20,7 +20,7 @@ public final class AutoActionClient implements ClientModInitializer {
         AutoActionConfig.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.consumeClick()) {
-                if (client.screen == null) client.gui.setScreen(new AutoActionScreen());
+                if (client.gui.screen() == null) client.gui.setScreen(new AutoActionScreen());
             }
             AutoActionModules.tick(client);
         });
