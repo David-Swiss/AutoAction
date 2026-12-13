@@ -105,7 +105,9 @@ def sell_menu_transfer_plan(state):
             "_sword", "_axe", "_pickaxe", "_shovel", "_hoe", "_helmet",
             "_chestplate", "_leggings", "_boots", "elytra", "shield",
             "totem_of_undying", "bow", "crossbow", "trident", "fishing_rod",
-            "shears", "flint_and_steel"
+            "shears", "flint_and_steel", "diamond", "emerald", "netherite",
+            "ancient_debris", "enchanted_book", "shulker_box", "ender_chest",
+            "beacon", "dragon_egg", "nether_star"
         )):
             continue
         sources.append(i)
