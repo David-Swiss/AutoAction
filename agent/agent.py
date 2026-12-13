@@ -18,7 +18,7 @@ from progression import plan_progression
 from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
 
-ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak"}
+ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak", "sprint", "use"}
 BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = 38761
 MAX_ACTION_TICKS = 4
