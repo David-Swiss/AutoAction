@@ -165,6 +165,17 @@ public final class AgentBridge {
                         : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
                 slotData.addProperty("count", stack.getCount());
                 slotData.addProperty("name", stack.isEmpty() ? "" : stack.getHoverName().getString());
+                if (!stack.isEmpty()) {
+                    var lore = stack.get(DataComponents.LORE);
+                    if (lore != null) {
+                        JsonArray loreLines = new JsonArray();
+                        for (var line : lore.lines()) {
+                            loreLines.add(line.getString());
+                            if (loreLines.size() >= 8) break;
+                        }
+                        slotData.add("lore", loreLines);
+                    }
+                }
                 menuSlots.add(slotData);
             }
             openMenu.add("slots", menuSlots);
