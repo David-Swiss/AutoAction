@@ -1,27 +1,43 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "scope": "Minecraft Java general knowledge; informational context only",
+  "survival": {
+    "food": [
+      "Monitor hunger before planning long trips.",
+      "Prefer available food with useful nutrition and saturation.",
+      "Do not consume food when the player cannot eat or hunger is already full.",
+      "Keep a reserve and avoid spending rare supplies unnecessarily.",
+      "If food is critically low, pause exploration and plan a safe resupply."
+    ],
+    "health": [
+      "Treat low health as a reason to stop risky movement.",
+      "Health and hunger are separate state variables and both must be observed."
+    ],
+    "equipment": [
+      "Monitor durability across the inventory and warn before equipment breaks.",
+      "Do not claim equipment was repaired or replaced unless observed."
+    ],
+    "production": [
+      "Food production is currently a planning reminder only.",
+      "Actual farming, harvesting, cooking, crafting and inventory rearrangement require future game interaction APIs."
+    ]
+  },
   "movement_safety": {
     "principles": [
-      "Bevorzuge Stillstand, wenn die Beobachtung keine sichere Richtung belegt.",
-      "Kurze Bewegungsaktionen sind besser als lange unüberwachte Eingaben.",
-      "Bewege dich nicht weiter, wenn Gesundheit niedrig ist oder Bodenkontakt fehlt.",
-      "Eine lokale Position allein beweist nicht, dass der Weg vor dem Spieler frei ist.",
-      "Die aktuelle Bridge liefert noch keine vollständige Weltkarte, Inventar-, Rezept- oder Blockdaten."
-    ],
-    "known_limitations": [
-      "Keine zuverlässige Hindernis- oder Abgrund-Erkennung durch den Python-Agenten.",
-      "Keine Langstrecken-Navigation oder Wegfindung.",
-      "Keine Interaktion mit Blöcken, Inventar, Crafting oder Menüs."
+      "Prefer stopping when observations do not establish a safe direction.",
+      "Use short actions rather than long unobserved inputs.",
+      "Stop movement when health is low or ground contact is absent.",
+      "Player position alone does not prove that the path ahead is clear.",
+      "The current bridge does not provide a complete world map or recipe data."
     ]
   },
   "progression_reference": [
-    {"stage": "start", "goal": "Grundausrüstung und Nahrung", "requires_observation": ["inventory", "nearby_blocks", "health", "hunger"]},
-    {"stage": "overworld", "goal": "Ressourcen und sichere Ausrüstung", "requires_observation": ["world_map", "inventory", "recipes", "hazards"]},
-    {"stage": "nether_prep", "goal": "Portalvorbereitung", "requires_observation": ["inventory", "crafting", "portal_state"]},
-    {"stage": "nether", "goal": "Dimension erkunden und benötigte Ressourcen finden", "requires_observation": ["dimension_map", "inventory", "mob_threats", "hazards"]},
-    {"stage": "end_prep", "goal": "Endportal finden und vorbereiten", "requires_observation": ["stronghold_map", "inventory", "portal_state"]},
-    {"stage": "end", "goal": "Enddimension erkunden", "requires_observation": ["world_map", "health", "inventory", "entity_state"]}
+    {"stage": "start", "goal": "Basic equipment and food"},
+    {"stage": "overworld", "goal": "Resources and safe equipment"},
+    {"stage": "nether_prep", "goal": "Portal preparation"},
+    {"stage": "nether", "goal": "Explore the dimension and gather required resources"},
+    {"stage": "end_prep", "goal": "Find and prepare the End portal"},
+    {"stage": "end", "goal": "Explore the End dimension"}
   ],
   "learning_policy": {
     "store_observed_outcomes_only": true,
