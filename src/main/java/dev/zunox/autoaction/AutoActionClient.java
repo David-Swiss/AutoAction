@@ -15,7 +15,7 @@ public final class AutoActionClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(IdentifierHelper.id("general"));
         // SDL3 scancode 230 = Right Alt (AltGr on most German keyboard layouts).
         openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.autoaction.open_menu", InputConstants.Type.KEYSYM, 230, category
+                "key.autoaction.open_menu", InputConstants.Type.SCANCODE, 230, category
         ));
         AutoActionConfig.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
