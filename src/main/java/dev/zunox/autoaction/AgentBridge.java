@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  */
 public final class AgentBridge {
     public static final int PORT = 38761;
-    private static final int MAX_LINE_LENGTH = 65536;
+    private static final int MAX_LINE_LENGTH = 262144;
     private static final Path TOKEN_FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("autoaction-agent.token");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
@@ -52,6 +52,8 @@ public final class AgentBridge {
     private static Thread serverThread;
     private static Set<String> activeKeys = Set.of();
     private static int activeTicks;
+    private static int blockScanCooldown;
+    private static JsonArray cachedNearbyBlocks = new JsonArray();
 
     private AgentBridge() {}
 
@@ -138,32 +140,38 @@ public final class AgentBridge {
         state.addProperty("heldItem", selectedStack.isEmpty() ? "minecraft:air" : BuiltInRegistries.ITEM.getKey(selectedStack.getItem()).toString());
 
         // Compact local perception window. Only loaded client-world blocks are observed.
-        JsonArray nearbyBlocks = new JsonArray();
-        BlockPos origin = client.player.blockPosition();
-        for (int dx = -8; dx <= 8; dx++) {
-            for (int dy = -1; dy <= 2; dy++) {
-                for (int dz = -8; dz <= 8; dz++) {
-                    BlockPos observedPos = origin.offset(dx, dy, dz);
-                    if (!client.level.hasChunkAt(observedPos)) continue;
-                    var blockState = client.level.getBlockState(observedPos);
-                    JsonObject block = new JsonObject();
-                    block.addProperty("dx", dx);
-                    block.addProperty("dy", dy);
-                    block.addProperty("dz", dz);
-                    block.addProperty("id", BuiltInRegistries.BLOCK.getKey(blockState.getBlock()).toString());
-                    block.addProperty("air", blockState.isAir());
-                    block.addProperty("fluid", !blockState.getFluidState().isEmpty());
-                    block.addProperty("solid", !blockState.getCollisionShape(client.level, observedPos).isEmpty());
-                    block.addProperty("hazard", blockState.is(net.minecraft.world.level.block.Blocks.LAVA)
-                            || blockState.is(net.minecraft.world.level.block.Blocks.FIRE)
-                            || blockState.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE)
-                            || blockState.is(net.minecraft.world.level.block.Blocks.CACTUS)
-                            || blockState.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK));
-                    nearbyBlocks.add(block);
+        if (blockScanCooldown <= 0) {
+            blockScanCooldown = 5;
+            JsonArray nearbyBlocks = new JsonArray();
+            BlockPos origin = client.player.blockPosition();
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    for (int dz = -8; dz <= 8; dz++) {
+                        BlockPos observedPos = origin.offset(dx, dy, dz);
+                        if (!client.level.hasChunkAt(observedPos)) continue;
+                        var blockState = client.level.getBlockState(observedPos);
+                        JsonObject block = new JsonObject();
+                        block.addProperty("dx", dx);
+                        block.addProperty("dy", dy);
+                        block.addProperty("dz", dz);
+                        block.addProperty("id", BuiltInRegistries.BLOCK.getKey(blockState.getBlock()).toString());
+                        block.addProperty("air", blockState.isAir());
+                        block.addProperty("fluid", !blockState.getFluidState().isEmpty());
+                        block.addProperty("solid", !blockState.getCollisionShape(client.level, observedPos).isEmpty());
+                        block.addProperty("hazard", blockState.is(net.minecraft.world.level.block.Blocks.LAVA)
+                                || blockState.is(net.minecraft.world.level.block.Blocks.FIRE)
+                                || blockState.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE)
+                                || blockState.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                                || blockState.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK));
+                        nearbyBlocks.add(block);
+                    }
                 }
             }
+            cachedNearbyBlocks = nearbyBlocks;
+        } else {
+            blockScanCooldown--;
         }
-        state.add("nearbyBlocks", nearbyBlocks);
+        state.add("nearbyBlocks", cachedNearbyBlocks.deepCopy());
         JsonArray nearbyPlayers = new JsonArray();
         boolean playerNearby = false;
         for (var otherPlayer : client.level.players()) {
