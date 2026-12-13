@@ -22,8 +22,10 @@ public final class BasicActionController {
         }
 
         // Stop mining when the scanner detects gravel that could fall nearby.
-        boolean mine = AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining()
-                && client.hitResult instanceof BlockHitResult;
+        boolean mine = (AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining()
+                && client.hitResult instanceof BlockHitResult)
+                || (AutoActionModules.enabled("auto_farm") && AutoFarmController.shouldHarvest(client)
+                && !HazardScanner.shouldPauseMining());
         boolean use = AutoActionModules.enabled("auto_right_click")
                 && !AutoActionModules.enabled("auto_fishing")
                 && !AutoActionModules.enabled("auto_eat");
