@@ -1,8 +1,10 @@
 name: Build and publish AutoAction release
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    paths:
+      - "gradle.properties"
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -25,6 +27,9 @@ jobs:
           gradle-version: '9.8.0'
       - name: Build
         run: gradle build --no-daemon
+      - name: Read release version
+        id: version
+        run: echo "version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
       - name: Prepare release assets
         run: |
           mkdir -p release
@@ -34,5 +39,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: main
+          name: AutoAction v${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: release/*
