@@ -115,16 +115,15 @@ def safe_fallback(state, previous_position=None):
     """Conservative fallback: stop when uncertain or in a potentially unsafe state."""
     try:
         health = float(state.get("health", 20))
+        hunger = int(state.get("hunger", 20))
     except (TypeError, ValueError):
-        health = 0
-    if health <= MAX_HEALTH_FOR_MOVEMENT or not state.get("onGround", False):
+        return {"keys": [], "ticks": 1}
+    if health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6 or not state.get("onGround", False):
         return {"keys": [], "ticks": 1}
     pos = tuple(round(float(state.get(k, 0)), 1) for k in ("x", "y", "z"))
     if previous_position == pos:
         return {"keys": [], "ticks": 1}
-    # A single brief forward step is only a fallback in a known grounded state.
     return {"keys": ["forward"], "ticks": 1}
-
 
 def ask_local_model(ollama_url, model, state, knowledge, memories):
     system = (
@@ -231,7 +230,11 @@ def main():
                 health = float(state.get("health", 0))
             except (TypeError, ValueError):
                 health = 0
-            if health <= MAX_HEALTH_FOR_MOVEMENT or not state.get("onGround", False):
+            try:
+                hunger = int(state.get("hunger", 20))
+            except (TypeError, ValueError):
+                hunger = 0
+            if health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6 or not state.get("onGround", False):
                 decision = {"keys": [], "ticks": 1}
 
             result = request_bridge(token, {
