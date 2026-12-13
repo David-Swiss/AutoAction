@@ -729,7 +729,7 @@ def main():
                                           "no_movement_observed; possible obstruction or blocked action")
 
             decision = mob_combat_decision(state, skill_tree["unlocked"]) or {"keys": [], "ticks": 1}
-            if decision.get("keys") == ["attack"]:
+            if decision.get("target"):
                 pass
             elif active_goal:
                 local_path = plan_local_path(state, active_goal)
