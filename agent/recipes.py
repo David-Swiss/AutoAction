@@ -105,15 +105,24 @@ def plan_crafting(target, amount, inventory):
             for ingredient, ingredient_count in ingredients.items():
                 ensure(ingredient, ingredient_count * batches)
             visiting.remove(item_id)
-            steps.append({
-                "item": item_id,
-                "batches": batches,
-                "output": output_count * batches,
-                "ingredients": {
-                    ingredient: ingredient_count * batches
-                    for ingredient, ingredient_count in ingredients.items()
-                },
-            })
+            existing_step = next((step for step in steps if step["item"] == item_id), None)
+            if existing_step is None:
+                steps.append({
+                    "item": item_id,
+                    "batches": batches,
+                    "output": output_count * batches,
+                    "ingredients": {
+                        ingredient: ingredient_count * batches
+                        for ingredient, ingredient_count in ingredients.items()
+                    },
+                })
+            else:
+                existing_step["batches"] += batches
+                existing_step["output"] += output_count * batches
+                for ingredient, ingredient_count in ingredients.items():
+                    existing_step["ingredients"][ingredient] = (
+                        existing_step["ingredients"].get(ingredient, 0)
+                        + ingredient_count * batches)
             available[item_id] += output_count * batches - deficit
             return
 
