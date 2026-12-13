@@ -30,6 +30,14 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 
 Für diesen Modus muss `KI-Agent` im AutoAction-Menü eingeschaltet sein. Ollama wird für `--goal` nicht benötigt. Die Blockkarte wird in der Mod regelmäßig erneuert. Bei fehlendem sicheren Pfad hält der Agent an.
 
+## AutoEscape
+
+Wenn AutoEscape aktiv ist und ein anderer Spieler in den Erkennungsradius kommt, versucht die Mod, sich vom nächsten Spieler wegzudrehen und einen kurzen Schritt auf einen geprüften, freien Bodenbereich zu laufen. Blockierte, flüssige oder erkennbare Gefahrenfelder werden ausgelassen. Die Funktion greift nicht an und loggt nicht automatisch aus.
+
+## AutoFarm: reife Feldfrüchte
+
+AutoFarm sucht in einem begrenzten Umkreis nach direkt sichtbaren, reifen Weizen-, Karotten-, Kartoffel-, Rote-Bete- und Netherwarzen-Blöcken und baut ein anvisiertes reifes Feld ab. Es pflanzt derzeit noch nicht automatisch nach und verwaltet weder Lager noch Ernteverkauf.
+
 ## AutoMine: sichtbare Erz-Ziele
 
 Wenn das AutoMine-Modul aktiv ist und der Spieler gerade keinen Block anvisiert, sucht die Mod in einem begrenzten Umkreis nach direkt sichtbaren Erzen. Sie richtet die Sicht auf das nächste sichere Ziel aus. Erze hinter Wänden werden nicht als direkt erreichbar behandelt; Ziele mit benachbarten Lava-/Feuer-/Magma-Blöcken werden ausgelassen. Sobald ein Block im Fadenkreuz liegt, wählt AutoMine das geeignetste Werkzeug aus der Hotbar.
