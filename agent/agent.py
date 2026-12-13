@@ -806,8 +806,12 @@ def main():
                 decision = {"keys": [], "ticks": 1}
 
             action_name = decision.get("target") or (" + ".join(decision.get("keys", [])) if decision.get("keys") else "Warten / Beobachten")
-            reason = ("Nahes feindliches Mob-Ziel erkannt; Sicherheitsregeln und Ausrüstung geprüft."
-                      if decision.get("target") else progression.get("economyFocus", progression.get("goal", "Situation beobachten")))
+            if decision.get("target"):
+                reason = "Feindliches Mob-Ziel in Reichweite; Zieltyp, Abstand und Ausrüstung geprüft."
+            elif profile["mode"] == "economy":
+                reason = progression.get("economyFocus", "Bestätigte Economy-Daten prüfen.")
+            else:
+                reason = "Survival-Fortschritt prüfen: " + progression.get("goal", "Situation beobachten.")
             dashboard_status = {
                 "mode": profile["mode"],
                 "step": progression.get("goal", "Welt beobachten"),
