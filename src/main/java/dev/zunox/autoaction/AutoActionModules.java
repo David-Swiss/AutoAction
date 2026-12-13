@@ -23,7 +23,7 @@ public final class AutoActionModules {
         register("food_manager", "Food Manager", "Monitor food reserves and warn about low supplies", Category.INVENTORY);
         register("food_production", "Food Production Planner", "Warn when food supplies need replenishing", Category.INVENTORY);
         register("health_manager", "Health Manager", "Monitor health and hunger and warn about critical states", Category.SAFETY);
-        register("auto_totem", "Totem Monitor", "Warn when an offhand totem is missing", Category.INVENTORY);
+        register("auto_totem", "AutoTotem", "Equip a carried totem into the offhand and warn when none is available", Category.INVENTORY);
         register("durability_alert", "Durability Alert", "Warn when inventory equipment is close to breaking", Category.SAFETY);
         register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
         register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
@@ -51,6 +51,7 @@ public final class AutoActionModules {
         HazardScanner.tick(client);
         BasicActionController.tick(client);
         AutoEatController.tick(client);
+        AutoTotemController.tick(client);
         FoodSupplyMonitor.tick(client);
         AutoFishingController.tick(client);
         InventorySafetyMonitor.tick(client);
