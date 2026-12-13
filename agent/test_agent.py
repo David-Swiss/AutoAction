@@ -3,10 +3,15 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision)
+                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text)
 
 
 class AgentDecisionTests(unittest.TestCase):
+    def test_extracts_visible_currency_from_market_lore(self):
+        self.assertEqual(extract_price_text(["", "Preis: $1,250"]), "$1,250")
+        self.assertEqual(extract_price_text(["Kostet 250 Coins"]), "250 Coins")
+        self.assertIsNone(extract_price_text(["Keine Preisangabe"]))
+
     def test_balance_message_detects_economy(self):
         self.assertEqual(classify_economy_message("Balance: $1,250.50"), "economy")
         self.assertEqual(classify_economy_message("Du hast 0 Coins"), "economy")
