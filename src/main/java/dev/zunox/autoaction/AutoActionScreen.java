@@ -55,7 +55,7 @@ public final class AutoActionScreen extends Screen {
     private void refreshControls() { clearWidgets(); init(); }
 
     @Override
-    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, height, 0x99000000);
         int left = Math.max(18, (width - 520) / 2);
         int top = Math.max(18, (height - 330) / 2);
