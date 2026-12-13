@@ -1,7 +1,6 @@
 package dev.zunox.autoaction;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.PickaxeItem;
 
 /**
  * Small, deliberately conservative input controller.
@@ -11,13 +10,12 @@ public final class BasicActionController {
     private BasicActionController() {}
 
     public static void tick(Minecraft client) {
-        if (client.player == null || client.level == null || client.screen != null) {
+        if (client.player == null || client.level == null || client.gui.screen() != null) {
             release(client);
             return;
         }
 
-        boolean mine = AutoActionModules.enabled("auto_mine")
-                && client.player.getMainHandItem().getItem() instanceof PickaxeItem;
+        boolean mine = AutoActionModules.enabled("auto_mine");
         boolean use = AutoActionModules.enabled("auto_right_click");
         boolean sneak = AutoActionModules.enabled("auto_sneak");
 
