@@ -2,13 +2,14 @@ package dev.zunox.autoaction;
 
 import net.minecraft.client.Minecraft;
 import java.util.LinkedHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 public final class AutoActionModules {
     public enum Category { PLAYER, NAVIGATION, MOVEMENT, INVENTORY, HUD, SAFETY }
     public record Module(String id, String name, String description, Category category) {}
     private static final Map<String, Module> MODULES = new LinkedHashMap<>();
-    private static final Map<String, Boolean> ENABLED = new LinkedHashMap<>();
+    private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
 
     static {
         register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);
