@@ -532,6 +532,19 @@ def mob_combat_decision(state, unlocked_skills):
     if not candidates:
         return None
     target = min(candidates, key=lambda entity: float(entity.get("distance", 999)))
+    hostiles = [entity for entity in targets if isinstance(entity, dict)
+                and entity.get("kind") == "hostile" and entity.get("alive")
+                and 0 < float(entity.get("distance", 999)) <= 6.0]
+    # Raise the shield when pressured by several mobs or when health is falling.
+    if state.get("offhandItem") == "minecraft:shield" and (
+            len(hostiles) >= 2 or float(state.get("health", 20)) <= 12):
+        return {"keys": ["use"], "ticks": 2, "target": "defensive_block"}
+    # Do not continue using a nearly broken weapon.
+    selected_slot = state.get("selectedSlot", -1)
+    for stack in state.get("inventory", []):
+        if isinstance(stack, dict) and stack.get("slot") == selected_slot:
+            if stack.get("damageable") and float(stack.get("durabilityPercent", 100)) <= 10:
+                return None
     import math
     dx = float(target.get("x", 0)) - float(state.get("x", 0))
     dy = float(target.get("y", 0)) + 1.0 - (float(state.get("y", 0)) + 1.62)
@@ -539,7 +552,7 @@ def mob_combat_decision(state, unlocked_skills):
     horizontal = math.sqrt(dx * dx + dz * dz)
     yaw = math.degrees(math.atan2(dz, dx)) - 90.0
     pitch = -math.degrees(math.atan2(dy, max(horizontal, 0.001)))
-    return {"keys": ["attack"], "ticks": 1, "yaw": yaw, "pitch": pitch,
+    return {"keys": ["attack"], "ticks": 2, "yaw": yaw, "pitch": pitch,
             "target": str(target.get("id", "hostile"))}
 
 
