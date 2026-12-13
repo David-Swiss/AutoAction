@@ -6,7 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.Minecraft;\nimport net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.BufferedReader;
