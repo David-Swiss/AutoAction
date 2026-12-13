@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.food.FoodProperties;
@@ -118,7 +119,32 @@ public final class AgentBridge {
             inventory.add(item);
         }
         state.add("inventory", inventory);
+
+        // Compact local perception window. Only loaded client-world blocks are observed.
+        JsonArray nearbyBlocks = new JsonArray();
+        BlockPos origin = client.player.blockPosition();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -1; dy <= 2; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos observedPos = origin.offset(dx, dy, dz);
+                    if (!client.level.hasChunkAt(observedPos)) continue;
+                    var blockState = client.level.getBlockState(observedPos);
+                    JsonObject block = new JsonObject();
+                    block.addProperty("dx", dx);
+                    block.addProperty("dy", dy);
+                    block.addProperty("dz", dz);
+                    block.addProperty("id", BuiltInRegistries.BLOCK.getKey(blockState.getBlock()).toString());
+                    block.addProperty("air", blockState.isAir());
+                    block.addProperty("fluid", !blockState.getFluidState().isEmpty());
+                    nearbyBlocks.add(block);
+                }
+            }
+        }
+        state.add("nearbyBlocks", nearbyBlocks);
         state.addProperty("onGround", client.player.onGround());
+        state.addProperty("onFire", client.player.isOnFire());
+        state.addProperty("inWater", client.player.isInWater());
+        state.addProperty("airSupply", client.player.getAirSupply());
         state.addProperty("dimension", client.level.dimension().toString());
         latestState = state;
 
