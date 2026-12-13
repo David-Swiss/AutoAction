@@ -152,10 +152,12 @@ def plan_progression(state):
         features = {}
     discovered = [name for name in ("ah", "shop", "baltop") if features.get(name) == "available"]
     pending = [name for name in ("ah", "shop", "baltop") if name not in features]
-    if pending:
-        focus = "inspect read-only server markets: " + ", ".join("/" + name for name in pending)
-    elif "ah" in discovered and "shop" in discovered:
+    if "ah" in discovered and "shop" in discovered:
         focus = "compare observed market and shop information before choosing resources to gather"
+        if pending:
+            focus += "; inspect remaining read-only interfaces: " + ", ".join("/" + name for name in pending)
+    elif pending:
+        focus = "inspect read-only server markets: " + ", ".join("/" + name for name in pending)
     elif discovered:
         focus = "use confirmed economy interfaces; do not assume unobserved prices"
     else:
