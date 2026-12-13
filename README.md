@@ -9,7 +9,7 @@ A standalone Fabric client mod project for Minecraft Java 26.3. This repository 
 - Fabric Loader: 0.20.1
 - Fabric API: 0.166.2+26.3
 - Fabric Loom: 1.19-SNAPSHOT
-- Gradle: 9.6
+- Gradle: 9.8.0
 
 ## Current milestone (0.1.0)
 
