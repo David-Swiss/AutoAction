@@ -15,6 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from progression import plan_progression
+from pathfinding import plan_local_path, keys_for_step
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak"}
 BRIDGE_HOST = "127.0.0.1"
@@ -191,6 +192,8 @@ def main():
     parser.add_argument("--model", default=os.environ.get("AUTOACTION_MODEL", "qwen2.5:3b"))
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     parser.add_argument("--interval", type=float, default=1.0)
+    parser.add_argument("--goal", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                        help="World coordinates for local A* navigation")
     parser.add_argument("--memory-file", default=None)
     args = parser.parse_args()
 
@@ -209,7 +212,10 @@ def main():
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
-    print("Hinweis: Diese Version plant nur kurze Bewegungen; sie kann Minecraft noch nicht selbstständig durchspielen.")
+    if args.goal:
+        print("A*-Navigation aktiv. Ziel:", tuple(args.goal))
+    else:
+        print("Hinweis: Ohne --goal verwendet der Agent den lokalen Bewegungsplaner.")
     try:
         while True:
             observation = request_bridge(token, {"type": "observe"})
@@ -246,16 +252,23 @@ def main():
                 memory.record(previous_state, previous_action, outcome)
 
             decision = {"keys": [], "ticks": 1}
-            try:
-                memories = memory.summary(state.get("dimension", "unknown"))
-                decision = ask_local_model(args.ollama_url, args.model, state, knowledge, memories)
-                last_model_error = 0.0
-            except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError) as exc:
-                now = time.monotonic()
-                if now - last_model_error > 10:
-                    print("Lokales Modell nicht verfügbar; Agent hält an:", exc)
-                    last_model_error = now
-                decision = {"keys": [], "ticks": 1}
+            if args.goal:
+                local_path = plan_local_path(state, args.goal)
+                if len(local_path) >= 2:
+                    decision = {"keys": keys_for_step(state, local_path[1]), "ticks": 4}
+                else:
+                    decision = {"keys": [], "ticks": 1}
+            else:
+                try:
+                    memories = memory.summary(state.get("dimension", "unknown"))
+                    decision = ask_local_model(args.ollama_url, args.model, state, knowledge, memories)
+                    last_model_error = 0.0
+                except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError) as exc:
+                    now = time.monotonic()
+                    if now - last_model_error > 10:
+                        print("Lokales Modell nicht verfügbar; Agent hält an:", exc)
+                        last_model_error = now
+                    decision = {"keys": [], "ticks": 1}
 
             try:
                 health = float(state.get("health", 0))
