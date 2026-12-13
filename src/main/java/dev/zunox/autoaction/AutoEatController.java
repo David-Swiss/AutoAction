@@ -1,0 +1,78 @@
+package dev.zunox.autoaction;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.FoodProperties;
+
+/** Eats suitable food from the hotbar when hunger is low. */
+public final class AutoEatController {
+    private static final int HUNGER_THRESHOLD = 16;
+    private static final int EAT_TICKS = 36;
+    private static int remainingUseTicks;
+    private static int originalSlot = -1;
+
+    private AutoEatController() {}
+
+    public static void tick(Minecraft client) {
+        if (client.player == null || client.level == null || client.gui.screen() != null
+                || !AutoActionModules.enabled("auto_eat")) {
+            stop(client);
+            return;
+        }
+        var player = client.player;
+        if (remainingUseTicks > 0) {
+            if (!player.canEat(false) || player.getFoodData().getFoodLevel() > HUNGER_THRESHOLD) {
+                stop(client);
+                return;
+            }
+            client.options.keyUse.setDown(true);
+            remainingUseTicks--;
+            if (remainingUseTicks == 0) restoreSlot(client);
+            return;
+        }
+        if (!player.canEat(false) || player.getFoodData().getFoodLevel() > HUNGER_THRESHOLD) return;
+
+        Inventory inventory = player.getInventory();
+        int bestSlot = findBestFood(inventory, player);
+        if (bestSlot < 0) return;
+        originalSlot = inventory.selected;
+        inventory.selected = bestSlot;
+        remainingUseTicks = EAT_TICKS;
+        client.options.keyUse.setDown(true);
+    }
+
+    private static int findBestFood(Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        int best = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            FoodProperties food = stack.getFoodProperties(player);
+            if (stack.isEmpty() || food == null) continue;
+            double score = food.nutrition() * 2.0 + food.saturation();
+            if (score > bestScore) {
+                bestScore = score;
+                best = slot;
+            }
+        }
+        return best;
+    }
+
+    private static void restoreSlot(Minecraft client) {
+        if (client.player != null && originalSlot >= 0 && originalSlot < 9) {
+            client.player.getInventory().selected = originalSlot;
+        }
+        originalSlot = -1;
+        remainingUseTicks = 0;
+        client.options.keyUse.setDown(false);
+    }
+
+    private static void stop(Minecraft client) {
+        if (client.player != null && originalSlot >= 0) restoreSlot(client);
+        else {
+            remainingUseTicks = 0;
+            originalSlot = -1;
+            client.options.keyUse.setDown(false);
+        }
+    }
+}
