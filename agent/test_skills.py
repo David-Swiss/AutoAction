@@ -24,6 +24,19 @@ class SkillTreeTests(unittest.TestCase):
         self.assertIn("economist", tree["unlocked"])
         self.assertIn("trader", tree["unlocked"])
 
+    def test_defense_requires_combat_skill_and_safe_food(self):
+        state = {
+            "inventory": [
+                {"id": "minecraft:shield", "slot": 0, "count": 1},
+                {"id": "minecraft:rotten_flesh", "slot": 1, "count": 64, "edible": True},
+            ],
+            "armor": [{"id": "minecraft:iron_chestplate"}],
+        }
+        tree = evaluate_skill_tree(state)
+        self.assertNotIn("combat_basics", tree["unlocked"])
+        self.assertNotIn("combat_defense", tree["unlocked"])
+        self.assertNotIn("field_medic", tree["unlocked"])
+
     def test_unknown_features_do_not_unlock_trading(self):
         tree = evaluate_skill_tree({"inventory": [], "armor": []}, "unknown", {"ah": "unknown"})
         self.assertNotIn("economist", tree["unlocked"])
