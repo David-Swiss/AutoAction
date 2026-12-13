@@ -722,7 +722,7 @@ def main():
                     f'{entry["label"]}: {entry["missing"]} fehlen'
                     for entry in progression["missing"]
                 ) or "keine fehlenden Inventar-Voraussetzungen erkannt"
-                print(f'[Fortschritt] {progression["goal"]} | {missing_text} | Wirtschaft: {profile["mode"]}')
+                print(f'[Fortschritt] {progression["goal"]} | {missing_text} | Strategie: {progression.get("strategy", "survival")} | Fokus: {progression.get("economyFocus", "-")}')
                 if state.get("skillTreeEnabled", False):
                     print("[Skill-Tree] Freigeschaltet:", ", ".join(skill_tree["unlocked"]))
                 last_progress_signature = progress_signature
