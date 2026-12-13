@@ -40,7 +40,7 @@ Der Skill Tree leitet Freischaltungen aus beobachteten Fakten ab: Nahrungsreserv
 
 - A*-Navigation: lokale, schrittweise Wegplanung auf der begrenzten beobachteten Blockkarte.
 - AutoMine: erkennt direkt sichtbare Erze und wählt ein geeignetes Werkzeug; kein vollständiger Tunnelbau.
-- AutoFarm: erntet direkt sichtbare reife Standardfeldfrüchte; Wiederbepflanzung und Lagerung fehlen.
+- AutoFarm: erntet direkt sichtbare reife Standardfeldfrüchte und pflanzt sie mit passenden Samen aus der Hotbar wieder an. Automatische Lagerung und Vorratsbeschaffung fehlen.
 - AutoEat: verwendet geeignete Nahrung aus der Hotbar.
 - AutoTotem: rüstet ein vorhandenes Totem in die Zweithand.
 - AutoEscape: bewegt sich von nahen Spielern weg; greift nicht an und loggt nicht aus.
