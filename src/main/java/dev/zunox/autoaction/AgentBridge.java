@@ -427,6 +427,12 @@ public final class AgentBridge {
                 write(writer, response);
                 return;
             }
+            if ("skill_status".equals(type)) {
+                String summary = request.has("summary") ? request.get("summary").getAsString() : "";
+                if (summary.length() > 160) { write(writer, error("skill_status_too_long")); return; }
+                latestSkillStatus = summary.isBlank() ? "Keine Skill-Daten" : summary;
+                JsonObject response = new JsonObject(); response.addProperty("ok", true); write(writer, response); return;
+            }
             if ("agent_status".equals(type)) {
                 JsonObject status = request.has("status") && request.get("status").isJsonObject()
                         ? request.getAsJsonObject("status").deepCopy() : new JsonObject();
@@ -436,7 +442,7 @@ public final class AgentBridge {
                 write(writer, response);
                 return;
             }
-            if ("server_command".equals(type))
+            if ("server_command".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
                 String command = request.has("command") ? request.get("command").getAsString().toLowerCase() : "";
                 if (!Set.of("bal", "ah", "shop", "baltop").contains(command)) {
