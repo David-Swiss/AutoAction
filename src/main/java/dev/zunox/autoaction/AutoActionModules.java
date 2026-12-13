@@ -13,7 +13,7 @@ public final class AutoActionModules {
 
     static {
         register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);
-        register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
+        register("auto_walk", "AutoWalk", "Enable local model movement and A* navigation for saved coordinate goals", Category.NAVIGATION);
         register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
         register("auto_mine", "AutoMine", "Selects a suitable hotbar tool and targets directly visible nearby ores", Category.PLAYER);
         register("auto_farm", "AutoFarm", "Finds and harvests directly visible mature vanilla crops", Category.PLAYER);
@@ -30,12 +30,12 @@ public final class AutoActionModules {
         register("economy_assistant", "Economy Assistant", "Inspect /ah, /shop and /baltop once per server without purchases", Category.ECONOMY);
         register("mob_combat", "Mob Combat", "Defend against nearby hostile mobs; never target players or passive mobs", Category.COMBAT);
         register("skill_tree", "Skill Tree", "Show unlocked survival, combat and economy skills", Category.PROGRESSION);
-        register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
-        register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
+        register("auto_elytra", "AutoElytra", "PLANNED – Elytra flight controller is not implemented yet", Category.MOVEMENT);
+        register("auto_boat", "AutoBoat", "PLANNED – boat steering controller is not implemented yet", Category.MOVEMENT);
         register("auto_escape", "AutoEscape", "Automatically moves away from nearby players using a checked safe step", Category.SAFETY);
-        register("coordinates", "Coordinates", "Show current position and target", Category.HUD);
-        register("keystrokes", "Keystrokes", "Show currently pressed movement keys", Category.HUD);
-        register("fps", "FPS Counter", "Display the current frame rate", Category.HUD);
+        register("coordinates", "Coordinates", "PLANNED – coordinate HUD overlay is not implemented yet", Category.HUD);
+        register("keystrokes", "Keystrokes", "PLANNED – keystrokes HUD overlay is not implemented yet", Category.HUD);
+        register("fps", "FPS Counter", "PLANNED – FPS HUD overlay is not implemented yet", Category.HUD);
     }
 
     private AutoActionModules() {}
