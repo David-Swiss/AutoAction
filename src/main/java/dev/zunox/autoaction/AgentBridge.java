@@ -10,7 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.FoodProperties;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.core.component.DataComponents;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
