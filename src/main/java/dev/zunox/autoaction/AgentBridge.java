@@ -91,7 +91,7 @@ public final class AgentBridge {
         state.addProperty("pitch", client.player.getXRot());
         state.addProperty("health", client.player.getHealth());
         state.addProperty("onGround", client.player.onGround());
-        state.addProperty("dimension", client.level.dimension().location().toString());
+        state.addProperty("dimension", client.level.dimension().toString());
         latestState = state;
 
         if (!AutoActionModules.enabled("ai_agent") || client.gui.screen() != null) {
@@ -157,8 +157,8 @@ public final class AgentBridge {
     }
 
     private static void handle(Socket socket) throws IOException {
-        try (BufferedReader reader = socket.getInputStream().transferToReader();
-             BufferedWriter writer = socket.getOutputStream().transferToWriter()) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+             BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
             String line = reader.readLine();
             if (line == null || line.length() > MAX_LINE_LENGTH) return;
             JsonObject request;
