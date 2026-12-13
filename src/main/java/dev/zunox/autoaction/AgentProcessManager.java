@@ -130,8 +130,9 @@ public final class AgentProcessManager {
                 : List.of(List.of("python3"), List.of("python"));
         for (List<String> candidate : candidates) {
             try {
-                Process probe = new ProcessBuilder(candidate.get(0),
-                        candidate.size() > 1 ? candidate.get(1) : "--version")
+                var probeCommand = new java.util.ArrayList<>(candidate);
+                probeCommand.add("--version");
+                Process probe = new ProcessBuilder(probeCommand)
                         .redirectErrorStream(true).start();
                 if (probe.waitFor(3, TimeUnit.SECONDS) && probe.exitValue() == 0) return candidate;
                 probe.destroyForcibly();
