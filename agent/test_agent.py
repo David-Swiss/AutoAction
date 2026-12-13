@@ -29,7 +29,7 @@ class AgentDecisionTests(unittest.TestCase):
 
     def test_mob_combat_targets_only_nearby_hostiles_with_weapon(self):
         state = {"health": 20, "hunger": 20, "airSupply": 300, "onGround": True,
-                 "heldItem": "minecraft:iron_sword", "x": 0, "y": 64, "z": 0,
+                 "heldItem": "minecraft:iron_sword", "mobCombatEnabled": True, "x": 0, "y": 64, "z": 0,
                  "nearbyEntities": [
                      {"kind": "animal", "alive": True, "distance": 1, "x": 1, "y": 64, "z": 0},
                      {"kind": "hostile", "alive": True, "distance": 3, "id": "minecraft:zombie",
