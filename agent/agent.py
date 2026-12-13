@@ -18,6 +18,7 @@ from pathlib import Path
 from progression import plan_progression
 from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
+from skills import evaluate_skill_tree
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak", "sprint", "use"}
 BRIDGE_HOST = "127.0.0.1"
@@ -210,6 +211,16 @@ class ExperienceMemory:
                 checked_at INTEGER NOT NULL
             )
         """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS server_features (
+                server_id TEXT NOT NULL,
+                feature TEXT NOT NULL,
+                status TEXT NOT NULL,
+                details TEXT NOT NULL,
+                checked_at INTEGER NOT NULL,
+                PRIMARY KEY(server_id, feature)
+            )
+        """)
         self.db.commit()
 
     def record(self, state, action, outcome):
@@ -323,6 +334,32 @@ class ExperienceMemory:
             (str(server_id), str(mode), str(message)[:300], int(time.time())))
         self.db.commit()
 
+    def get_server_feature(self, server_id, feature):
+        row = self.db.execute(
+            "SELECT status,details FROM server_features WHERE server_id=? AND feature=?",
+            (str(server_id), str(feature))).fetchone()
+        if not row:
+            return None
+        try:
+            details = json.loads(row[1])
+        except (TypeError, json.JSONDecodeError):
+            details = {}
+        return {"status": row[0], "details": details}
+
+    def save_server_feature(self, server_id, feature, status, details):
+        self.db.execute(
+            "INSERT INTO server_features(server_id,feature,status,details,checked_at) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(server_id,feature) DO UPDATE SET status=excluded.status,"
+            "details=excluded.details,checked_at=excluded.checked_at",
+            (str(server_id), str(feature), str(status),
+             json.dumps(details, ensure_ascii=False, separators=(",", ":"))[:4000], int(time.time())))
+        self.db.commit()
+
+    def server_feature_statuses(self, server_id):
+        rows = self.db.execute(
+            "SELECT feature,status FROM server_features WHERE server_id=?", (str(server_id),)).fetchall()
+        return {feature: status for feature, status in rows}
+
     def close(self):
         self.db.close()
 
@@ -426,6 +463,84 @@ def classify_economy_message(message):
     if any(term in text for term in no_economy_terms):
         return "no_economy"
     return "unknown"
+
+
+
+def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
+    """Probe a read-only economy command and summarize its GUI without purchasing."""
+    previous = request_bridge(token, {"type": "observe"}).get("state", {})
+    previous_message = str(previous.get("balanceMessage", ""))
+    queued = request_bridge(token, {"type": "server_command", "command": command})
+    if not queued.get("ok"):
+        result = {"status": "unknown", "details": {"error": queued.get("error", "command_rejected")}}
+        memory.save_server_feature(server_id, command, result["status"], result["details"])
+        return result
+    deadline = time.monotonic() + max(1.0, min(8.0, timeout))
+    details = {}
+    status = "unknown"
+    while time.monotonic() < deadline:
+        time.sleep(0.4)
+        observed = request_bridge(token, {"type": "observe"}).get("state", {})
+        menu = observed.get("menu", {})
+        if isinstance(menu, dict) and menu.get("open"):
+            slots = menu.get("slots", [])
+            items = []
+            seen = set()
+            for slot in slots if isinstance(slots, list) else []:
+                item_id = str(slot.get("item", "minecraft:air"))
+                if item_id != "minecraft:air" and item_id not in seen:
+                    seen.add(item_id)
+                    items.append({"id": item_id, "name": str(slot.get("name", ""))[:80]})
+                if len(items) >= 24:
+                    break
+            details = {"title": str(menu.get("title", ""))[:120], "menuType": str(menu.get("type", "")),
+                       "sampleItems": items}
+            status = "available"
+            request_bridge(token, {"type": "close_container", "containerId": menu.get("containerId")})
+            time.sleep(0.5)
+            break
+        message = str(observed.get("balanceMessage", ""))
+        if message and message != previous_message:
+            details = {"response": message[:300]}
+            lowered = message.lower()
+            if any(term in lowered for term in ("unknown command", "unbekannter befehl", "command not found",
+                                                  "not a valid command", "keine berechtigung")):
+                status = "unavailable"
+            else:
+                status = "unknown"
+            break
+    memory.save_server_feature(server_id, command, status, details)
+    return {"status": status, "details": details}
+
+
+def mob_combat_decision(state, unlocked_skills):
+    """Attack only nearby hostile Minecraft mobs; never target players or passive mobs."""
+    if "combat_basics" not in set(unlocked_skills or []):
+        return None
+    if (state.get("playerNearby") or state.get("onFire") or not state.get("onGround", False)
+            or float(state.get("health", 0) or 0) <= 8
+            or int(state.get("hunger", 0) or 0) <= 6
+            or int(state.get("airSupply", 300) or 0) <= MIN_AIR_SUPPLY):
+        return None
+    held = str(state.get("heldItem", ""))
+    if not any(part in held for part in ("_sword", "_axe", "trident")):
+        return None
+    targets = state.get("nearbyEntities", [])
+    candidates = [entity for entity in targets if isinstance(entity, dict)
+                  and entity.get("kind") == "hostile" and entity.get("alive")
+                  and 0 < float(entity.get("distance", 999)) <= 4.0]
+    if not candidates:
+        return None
+    target = min(candidates, key=lambda entity: float(entity.get("distance", 999)))
+    import math
+    dx = float(target.get("x", 0)) - float(state.get("x", 0))
+    dy = float(target.get("y", 0)) + 1.0 - (float(state.get("y", 0)) + 1.62)
+    dz = float(target.get("z", 0)) - float(state.get("z", 0))
+    horizontal = math.sqrt(dx * dx + dz * dz)
+    yaw = math.degrees(math.atan2(dz, dx)) - 90.0
+    pitch = -math.degrees(math.atan2(dy, max(horizontal, 0.001)))
+    return {"keys": ["attack"], "ticks": 1, "yaw": yaw, "pitch": pitch,
+            "target": str(target.get("id", "hostile"))}
 
 
 def position_of(state):
@@ -552,9 +667,24 @@ def main():
                 profile = {"mode": mode, "message": message}
                 print(f"[Wirtschaft] Modus für {server_id}: {mode} | Antwort: {message or 'keine eindeutige Antwort'}")
                 pending_balance_server = None
+            # Probe common read-only server economy interfaces once per server.
+            feature_status = memory.server_feature_statuses(server_id)
+            for command in ("ah", "shop", "baltop"):
+                if command not in feature_status:
+                    result = inspect_economy_command(token, server_id, command, memory)
+                    feature_status[command] = result["status"]
+                    print(f"[Economy] /{command}: {result['status']} {result['details']}")
+            if profile["mode"] != "economy" and any(
+                    feature_status.get(command) == "available" for command in ("ah", "shop")):
+                memory.save_server_economy(server_id, "economy", profile["message"])
+                profile = {"mode": "economy", "message": profile["message"]}
+
             state["economyMode"] = profile["mode"]
             state["economyBalanceMessage"] = profile["message"]
+            state["economyFeatures"] = feature_status
 
+            skill_tree = evaluate_skill_tree(state, profile["mode"], feature_status)
+            state["unlockedSkills"] = skill_tree["unlocked"]
             progression = plan_progression(state)
             progress_signature = (
                 profile["mode"],
@@ -568,6 +698,7 @@ def main():
                     for entry in progression["missing"]
                 ) or "keine fehlenden Inventar-Voraussetzungen erkannt"
                 print(f'[Fortschritt] {progression["goal"]} | {missing_text} | Wirtschaft: {profile["mode"]}')
+                print("[Skill-Tree] Freigeschaltet:", ", ".join(skill_tree["unlocked"]))
                 last_progress_signature = progress_signature
 
             current_position = position_of(state)
@@ -580,8 +711,10 @@ def main():
                     memory.record_failure(previous_state, previous_action,
                                           "no_movement_observed; possible obstruction or blocked action")
 
-            decision = {"keys": [], "ticks": 1}
-            if active_goal:
+            decision = mob_combat_decision(state, skill_tree["unlocked"]) or {"keys": [], "ticks": 1}
+            if decision.get("keys") == ["attack"]:
+                pass
+            elif active_goal:
                 local_path = plan_local_path(state, active_goal)
                 if len(local_path) >= 2:
                     decision = {"keys": keys_for_step(state, local_path[1]), "ticks": 4}
@@ -617,10 +750,13 @@ def main():
             except (TypeError, ValueError):
                 decision = {"keys": [], "ticks": 1}
 
-            result = request_bridge(token, {
-                "type": "action", "keys": decision["keys"], "ticks": decision["ticks"]})
+            action_payload = {"type": "action", "keys": decision["keys"], "ticks": decision["ticks"]}
+            if "yaw" in decision and "pitch" in decision:
+                action_payload.update({"yaw": decision["yaw"], "pitch": decision["pitch"]})
+            result = request_bridge(token, action_payload)
             if result.get("ok"):
-                print("KI:", decision["keys"] or ["STOP"], "|", decision["ticks"], "Ticks")
+                print("KI:", decision["keys"] or ["STOP"], "|", decision["ticks"], "Ticks",
+                      "| Ziel:", decision.get("target", "-"))
                 previous_action = decision
                 previous_state = state
                 previous_position = current_position
