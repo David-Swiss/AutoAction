@@ -1,0 +1,52 @@
+package dev.zunox.autoaction;
+
+import net.minecraft.client.Minecraft;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class AutoActionModules {
+    public enum Category { PLAYER, NAVIGATION, MOVEMENT, INVENTORY, HUD, SAFETY }
+    public record Module(String id, String name, String description, Category category) {}
+    private static final Map<String, Module> MODULES = new LinkedHashMap<>();
+    private static final Map<String, Boolean> ENABLED = new LinkedHashMap<>();
+
+    static {
+        register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
+        register("hazard_scan", "Hazard Scanner", "Highlights lava, gravel and dangerous terrain", Category.NAVIGATION);
+        register("auto_mine", "AutoMine", "Hold the normal mining action", Category.PLAYER);
+        register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
+        register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
+        register("auto_totem", "AutoTotem", "Keep track of offhand totem status", Category.INVENTORY);
+        register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
+        register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
+        register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
+        register("auto_trident", "AutoTrident", "Riptide travel assistant", Category.MOVEMENT);
+        register("auto_escape", "AutoEscape", "Player proximity warning and escape controls", Category.SAFETY);
+        register("coordinates", "Coordinates", "Show current position and target", Category.HUD);
+        register("keystrokes", "Keystrokes", "Show currently pressed movement keys", Category.HUD);
+        register("fps", "FPS Counter", "Display the current frame rate", Category.HUD);
+    }
+
+    private AutoActionModules() {}
+    private static void register(String id, String name, String description, Category category) {
+        MODULES.put(id, new Module(id, name, description, category));
+        ENABLED.put(id, false);
+    }
+    public static Map<String, Module> all() { return Map.copyOf(MODULES); }
+    public static boolean enabled(String id) { return ENABLED.getOrDefault(id, false); }
+    public static void setEnabled(String id, boolean enabled) {
+        if (!MODULES.containsKey(id)) return;
+        ENABLED.put(id, enabled);
+        AutoActionConfig.save();
+    }
+    public static void toggle(String id) { setEnabled(id, !enabled(id)); }
+    public static void tick(Minecraft client) {
+        // Feature controllers will be connected here in separate, testable classes.
+    }
+    static void restore(Map<String, Boolean> values) {
+        values.forEach((id, enabled) -> {
+            if (MODULES.containsKey(id)) ENABLED.put(id, enabled);
+        });
+    }
+    static Map<String, Boolean> snapshot() { return Map.copyOf(ENABLED); }
+}
