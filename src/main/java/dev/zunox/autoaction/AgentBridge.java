@@ -561,3 +561,4 @@ public final class AgentBridge {
 
     private record AgentCommand(Set<String> keys, int ticks, Float yaw, Float pitch) {}
     private record GuiClick(int containerId, int slot, int button) {}
+}
