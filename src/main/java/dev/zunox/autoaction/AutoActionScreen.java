@@ -102,6 +102,8 @@ public final class AutoActionScreen extends Screen {
         int mainWidth = width - sidebarWidth - 36;
         int moduleWidth = Math.max(90, Math.min(360, (mainWidth * 56) / 100));
         int sideX = mainX + moduleWidth + 12;
+        int sideWidth = Math.max(1, left + width - sideX - 14);
+        int sideTextChars = Math.max(10, sideWidth / 6);
 
         graphics.text(font, "AUTOACTION", left + 18, top + 14, WHITE, false);
         graphics.text(font, "CONTROL CENTER  /  LIVE", left + 150, top + 17, NEON, false);
@@ -128,18 +130,18 @@ public final class AutoActionScreen extends Screen {
         graphics.text(font, "LIVE-STATUS", sideX + 10, top + 55, NEON, false);
         graphics.text(font, inWorld ? "WELT VERBUNDEN" : "WARTET AUF WELT", sideX + 10, top + 76,
                 inWorld ? NEON : MUTED, false);
-        graphics.text(font, trim(server, 27), sideX + 10, top + 94, WHITE, false);
+        graphics.text(font, trim(server, sideTextChars), sideX + 10, top + 94, WHITE, false);
         graphics.text(font, "KI-SCHRITT", sideX + 10, top + 122, NEON, false);
         drawLines(graphics, text(status, "step", "Noch kein Agent-Schritt"), sideX + 10, top + 140, 17, 2, left + width - 10);
         graphics.text(font, "AKTION", sideX + 10, top + 180, NEON, false);
-        graphics.text(font, trim(text(status, "action", "Wartet auf Agent"), 30), sideX + 10, top + 198, WHITE, false);
+        graphics.text(font, trim(text(status, "action", "Wartet auf Agent"), sideTextChars), sideX + 10, top + 198, WHITE, false);
         graphics.text(font, "KURZBEGRÜNDUNG", sideX + 10, top + 222, NEON, false);
         drawLines(graphics, text(status, "reason", "Sobald der Agent arbeitet, erscheint hier die Schritt-Zusammenfassung."),
                 sideX + 10, top + 240, 16, 3, left + width - 10);
 
         if ("economy".equalsIgnoreCase(mode)) {
             graphics.text(font, "WIRTSCHAFT", sideX + 10, top + height - 104, NEON, false);
-            graphics.text(font, "Kontostand: " + trim(text(status, "balance", text(state, "balanceMessage", "unbekannt")), 24),
+            graphics.text(font, "Kontostand: " + trim(text(status, "balance", text(state, "balanceMessage", "unbekannt")), sideTextChars - 4),
                     sideX + 10, top + height - 84, WHITE, false);
             graphics.text(font, "AH " + feature(status, "ah") + "  SHOP " + feature(status, "shop"),
                     sideX + 10, top + height - 66, MUTED, false);
