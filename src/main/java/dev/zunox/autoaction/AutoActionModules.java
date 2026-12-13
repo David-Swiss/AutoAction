@@ -49,6 +49,7 @@ public final class AutoActionModules {
     public static void toggle(String id) { setEnabled(id, !enabled(id)); }
     public static void tick(Minecraft client) {
         HazardScanner.tick(client);
+        PlayerProximityMonitor.tick(client);
         BasicActionController.tick(client);
         AutoEatController.tick(client);
         AutoTotemController.tick(client);
