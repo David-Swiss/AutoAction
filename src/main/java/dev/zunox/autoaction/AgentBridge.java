@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.core.component.DataComponents;
 
 import java.io.BufferedReader;
@@ -45,6 +46,7 @@ public final class AgentBridge {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use");
     private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<GuiClick> GUI_CLICKS = new ConcurrentLinkedQueue<>();
 
     private static volatile boolean running;
     private static volatile String token;
@@ -78,6 +80,7 @@ public final class AgentBridge {
             serverThread = null;
         }
         COMMANDS.clear();
+        GUI_CLICKS.clear();
         activeKeys = Set.of();
         activeTicks = 0;
     }
@@ -123,6 +126,29 @@ public final class AgentBridge {
             inventory.add(item);
         }
         state.add("inventory", inventory);
+        JsonObject openMenu = new JsonObject();
+        boolean containerOpen = client.gui.screen() != null
+                && client.player.containerMenu != client.player.inventoryMenu;
+        openMenu.addProperty("open", containerOpen);
+        if (containerOpen) {
+            var menu = client.player.containerMenu;
+            openMenu.addProperty("containerId", menu.containerId);
+            openMenu.addProperty("type", menu.getClass().getSimpleName());
+            JsonArray menuSlots = new JsonArray();
+            for (int slotIndex = 0; slotIndex < menu.slots.size() && slotIndex < 128; slotIndex++) {
+                var slot = menu.slots.get(slotIndex);
+                ItemStack stack = slot.getItem();
+                JsonObject slotData = new JsonObject();
+                slotData.addProperty("slot", slotIndex);
+                slotData.addProperty("item", stack.isEmpty() ? "minecraft:air"
+                        : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+                slotData.addProperty("count", stack.getCount());
+                slotData.addProperty("name", stack.isEmpty() ? "" : stack.getHoverName().getString());
+                menuSlots.add(slotData);
+            }
+            openMenu.add("slots", menuSlots);
+        }
+        state.add("menu", openMenu);
         JsonArray armor = new JsonArray();
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = client.player.getItemBySlot(slot);
@@ -247,6 +273,17 @@ public final class AgentBridge {
             return;
         }
 
+        GuiClick guiClick;
+        while ((guiClick = GUI_CLICKS.poll()) != null) {
+            if (client.gui.screen() != null && client.player.containerMenu != client.player.inventoryMenu
+                    && client.player.containerMenu.containerId == guiClick.containerId()
+                    && guiClick.slot() < client.player.containerMenu.slots.size()
+                    && client.gameMode != null) {
+                client.gameMode.handleInventoryMouseClick(guiClick.containerId(), guiClick.slot(),
+                        guiClick.button(), ClickType.PICKUP, client.player);
+            }
+        }
+
         AgentCommand command;
         while ((command = COMMANDS.poll()) != null) {
             activeKeys = command.keys();
@@ -332,6 +369,33 @@ public final class AgentBridge {
                 write(writer, response);
                 return;
             }
+            if ("click_slot".equals(type)) {
+                if (!AutoActionModules.enabled("ai_agent")) {
+                    write(writer, error("agent_module_disabled"));
+                    return;
+                }
+                if (clientUnavailableForGuiAction()) {
+                    write(writer, error("container_not_open"));
+                    return;
+                }
+                int slot = request.has("slot") ? request.get("slot").getAsInt() : -1;
+                int button = request.has("button") ? request.get("button").getAsInt() : 0;
+                int containerId = request.has("containerId") ? request.get("containerId").getAsInt() : -1;
+                var player = Minecraft.getInstance().player;
+                if (slot < 0 || slot >= 128 || button < 0 || button > 1
+                        || player == null || player.containerMenu == player.inventoryMenu
+                        || containerId != player.containerMenu.containerId
+                        || slot >= player.containerMenu.slots.size()) {
+                    write(writer, error("invalid_container_click"));
+                    return;
+                }
+                GUI_CLICKS.offer(new GuiClick(containerId, slot, button));
+                JsonObject response = new JsonObject();
+                response.addProperty("ok", true);
+                response.addProperty("queued", true);
+                write(writer, response);
+                return;
+            }
             if ("action".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) {
                     write(writer, error("agent_module_disabled"));
@@ -356,6 +420,12 @@ public final class AgentBridge {
             }
             write(writer, error("unknown_type"));
         }
+    }
+
+    private static boolean clientUnavailableForGuiAction() {
+        Minecraft client = Minecraft.getInstance();
+        return client.player == null || client.gui.screen() == null
+                || client.player.containerMenu == client.player.inventoryMenu;
     }
 
     private static JsonObject error(String message) {
@@ -391,4 +461,5 @@ public final class AgentBridge {
     }
 
     private record AgentCommand(Set<String> keys, int ticks) {}
+    private record GuiClick(int containerId, int slot, int button) {}
 }
