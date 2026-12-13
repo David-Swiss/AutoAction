@@ -19,9 +19,14 @@ SKILL_NODES = {
         "requires": ["survival_basics"],
         "description": "Werkzeugwahl und Erz-Ressourcenplanung",
     },
+    "combat_basics": {
+        "label": "Mob-Kampf",
+        "requires": ["survival_basics"],
+        "description": "Feindliche Mobs erkennen, anvisieren und mit passender Waffe abwehren",
+    },
     "combat_defense": {
         "label": "Verteidigung",
-        "requires": ["survival_basics"],
+        "requires": ["combat_basics"],
         "description": "Schild, Rüstung und Rückzug gegen feindliche Mobs",
     },
     "economist": {
@@ -53,14 +58,29 @@ def evaluate_skill_tree(state, economy_mode="unknown", economy_features=None):
     inventory = state.get("inventory", [])
     ids = {entry.get("id") for entry in inventory if isinstance(entry, dict)}
     unlocked = {"survival_basics"}
-    if any(isinstance(entry, dict) and entry.get("edible") and
-           int(entry.get("count", 0) or 0) >= 8 for entry in inventory):
+    safe_food = 0
+    for entry in inventory:
+        if not isinstance(entry, dict) or not entry.get("edible"):
+            continue
+        try:
+            safe_food += max(0, int(entry.get("count", 0)))
+        except (TypeError, ValueError):
+            continue
+    if safe_food >= 8:
         unlocked.add("field_medic")
     if "minecraft:iron_pickaxe" in ids or "minecraft:diamond_pickaxe" in ids:
         unlocked.add("miner")
     armor = state.get("armor", [])
     has_armor = any(isinstance(entry, dict) and entry.get("id", "minecraft:air") != "minecraft:air"
                     for entry in armor)
+    held = str(state.get("heldItem", ""))
+    hotbar_weapons = any(
+        isinstance(entry, dict) and int(entry.get("slot", 99)) < 9
+        and any(weapon in str(entry.get("id", "")) for weapon in ("_sword", "_axe", "trident", "bow"))
+        for entry in inventory
+    )
+    if hotbar_weapons or any(weapon in held for weapon in ("_sword", "_axe", "trident", "bow")):
+        unlocked.add("combat_basics")
     if "minecraft:shield" in ids and has_armor:
         unlocked.add("combat_defense")
     if economy_mode == "economy":
