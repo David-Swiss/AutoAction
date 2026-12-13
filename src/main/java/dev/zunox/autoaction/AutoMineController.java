@@ -50,7 +50,8 @@ public final class AutoMineController {
         }
         scanCooldown = 0;
         BlockState target = client.level.getBlockState(hit.getBlockPos());
-        if (target.isAir() || !target.getFluidState().isEmpty()) {
+        String targetId = BuiltInRegistries.BLOCK.getKey(target.getBlock()).toString();
+        if (!ORE_IDS.contains(targetId) || target.isAir() || !target.getFluidState().isEmpty()) {
             restoreIfNeeded(client);
             return;
         }
