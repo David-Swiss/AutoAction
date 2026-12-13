@@ -11,7 +11,8 @@ public final class AutoActionModules {
     private static final Map<String, Boolean> ENABLED = new LinkedHashMap<>();
 
     static {
-        register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);\n        register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
+        register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);
+        register("auto_walk", "AutoWalk", "Coordinate navigation and pathfinding", Category.NAVIGATION);
         register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
         register("auto_mine", "AutoMine", "Hold the normal mining action", Category.PLAYER);
         register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
@@ -45,7 +46,8 @@ public final class AutoActionModules {
         HazardScanner.tick(client);
         BasicActionController.tick(client);
         AutoFishingController.tick(client);
-        InventorySafetyMonitor.tick(client);\n        AgentBridge.tick(client);
+        InventorySafetyMonitor.tick(client);
+        AgentBridge.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
