@@ -145,11 +145,8 @@ public final class AutoActionScreen extends Screen {
                     sideX + 10, top + height - 66, MUTED, false);
             graphics.text(font, "BALTOP " + feature(status, "baltop"), sideX + 10, top + height - 49, MUTED, false);
         } else {
-            graphics.text(font, "SURVIVAL", sideX + 10, top + height - 104, NEON, false);
-            graphics.text(font, "Leben: " + number(state, "health") + "   Hunger: " + number(state, "hunger"),
-                    sideX + 10, top + height - 82, WHITE, false);
-            graphics.text(font, "Position: " + coordinate(state, "x") + " / " + coordinate(state, "y")
-                    + " / " + coordinate(state, "z"), sideX + 10, top + height - 62, MUTED, false);
+            graphics.text(font, "SURVIVAL  ·  KI-SCHRITTE", sideX + 10, top + height - 82, NEON, false);
+            graphics.text(font, "Keine Economy-Statistiken in diesem Modus.", sideX + 10, top + height - 60, MUTED, false);
         }
 
         graphics.text(font, "ALT GR  •  SCROLLEN ZUM NAVIGIEREN", left + 16, top + height - 25, MUTED, false);
