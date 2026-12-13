@@ -644,6 +644,7 @@ def main():
     pending_balance_server = None
     pending_balance_since = 0.0
     pending_balance_previous_message = ""
+    last_skill_status = ""
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
@@ -710,6 +711,14 @@ def main():
 
             skill_tree = evaluate_skill_tree(state, profile["mode"], feature_status)
             state["unlockedSkills"] = skill_tree["unlocked"]
+            if state.get("skillTreeEnabled", False):
+                labels = [node["label"] for node in skill_tree["nodes"] if node["unlocked"]]
+                skill_status = f'{len(labels)} aktiv: ' + ", ".join(labels[:5])
+            else:
+                skill_status = "Skill Tree deaktiviert"
+            if skill_status != last_skill_status:
+                request_bridge(token, {"type": "skill_status", "summary": skill_status[:160]})
+                last_skill_status = skill_status
             progression = plan_progression(state)
             progress_signature = (
                 profile["mode"],
