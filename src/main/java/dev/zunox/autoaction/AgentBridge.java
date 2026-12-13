@@ -194,6 +194,32 @@ public final class AgentBridge {
         state.addProperty("inWater", client.player.isInWater());
         state.addProperty("airSupply", client.player.getAirSupply());
         state.addProperty("dimension", client.level.dimension().toString());
+        state.addProperty("gameTime", client.level.getDayTime());
+        state.addProperty("raining", client.level.isRaining());
+        state.addProperty("thundering", client.level.isThundering());
+        state.addProperty("biome", client.level.getBiome(client.player.blockPosition())
+                .unwrapKey().map(key -> key.location().toString()).orElse("unknown"));
+
+        JsonArray nearbyEntities = new JsonArray();
+        for (var entity : client.level.getEntitiesOfClass(
+                net.minecraft.world.entity.LivingEntity.class,
+                client.player.getBoundingBox().inflate(16.0),
+                candidate -> candidate != client.player)) {
+            JsonObject observed = new JsonObject();
+            observed.addProperty("id", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+            observed.addProperty("name", entity.getName().getString());
+            observed.addProperty("x", entity.getX());
+            observed.addProperty("y", entity.getY());
+            observed.addProperty("z", entity.getZ());
+            observed.addProperty("distance", client.player.distanceTo(entity));
+            observed.addProperty("health", entity.getHealth());
+            observed.addProperty("alive", entity.isAlive());
+            observed.addProperty("kind", entity instanceof net.minecraft.world.entity.animal.Animal
+                    ? "animal" : entity instanceof net.minecraft.world.entity.monster.Monster
+                    ? "hostile" : "living");
+            nearbyEntities.add(observed);
+        }
+        state.add("nearbyEntities", nearbyEntities);
         latestState = state;
 
         if (AutoActionModules.enabled("auto_escape") && playerNearby) {
