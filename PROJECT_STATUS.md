@@ -36,7 +36,7 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 | Alternative Strategien nach Fehlern | Implementiert – teilweise | Bewegungsfehler werden protokolliert; automatische Fehlerursachenanalyse und robuste Wiederherstellungsstrategien fehlen. |
 | Economy-Erkennung | Implementiert – teilweise | /bal wird einmal pro Server geprüft und lokal gespeichert. Mit aktivem Economy Assistant werden /ah, /shop und /baltop lesend untersucht; Preis-/Lore-Auswertung und Profitstrategie fehlen. |
 | Mob Combat | Implementiert – Prototyp | Optionales Zielen auf nahe feindliche Mobs, Angriff mit bereits gehaltener Waffe und Schildblock unter Druck. Keine Spielerziele; keine Boss-/Fernkampfstrategie; In-Game-Test fehlt. |
-| Skill Tree | Implementiert – Prototyp | Observation-basierte Freischaltungen für Survival, Bergbau, Mob-Kampf und Economy. Kein XP-System und keine GUI-Fähigkeitsansicht. |
+| Skill Tree | Implementiert – Prototyp | Observation-basierte Freischaltungen für Survival, Bergbau, Mob-Kampf und Economy. Kein XP-System; das Menü zeigt eine kompakte Statuszeile, aber noch keinen interaktiven Skill-Baum. |
 | Vollständige autonome Survival-Progression | Geplant | Das verbindliche Gesamtziel ist noch nicht erreicht. |
 
 ## Erhaltungsregeln
