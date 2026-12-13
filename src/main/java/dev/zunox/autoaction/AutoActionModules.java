@@ -19,8 +19,12 @@ public final class AutoActionModules {
         register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
         register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
         register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
+        register("auto_eat", "AutoEat", "Automatically eat suitable hotbar food when hungry", Category.PLAYER);
+        register("food_manager", "Food Manager", "Monitor food reserves and warn about low supplies", Category.INVENTORY);
+        register("food_production", "Food Production Planner", "Warn when food supplies need replenishing", Category.INVENTORY);
+        register("health_manager", "Health Manager", "Monitor health and hunger and warn about critical states", Category.SAFETY);
         register("auto_totem", "Totem Monitor", "Warn when an offhand totem is missing", Category.INVENTORY);
-        register("durability_alert", "Durability Alert", "Warn when held tools are close to breaking", Category.SAFETY);
+        register("durability_alert", "Durability Alert", "Warn when inventory equipment is close to breaking", Category.SAFETY);
         register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
         register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
         register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
@@ -46,6 +50,8 @@ public final class AutoActionModules {
     public static void tick(Minecraft client) {
         HazardScanner.tick(client);
         BasicActionController.tick(client);
+        AutoEatController.tick(client);
+        FoodSupplyMonitor.tick(client);
         AutoFishingController.tick(client);
         InventorySafetyMonitor.tick(client);
         AgentBridge.tick(client);
