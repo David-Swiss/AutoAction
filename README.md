@@ -34,7 +34,7 @@ Der optionale lokale Python-Agent kommuniziert über eine token-geschützte Loop
 ## Lokalen Agent starten
 
 1. Mod installieren und Minecraft starten.
-2. Im ALT-GR-Menü KI-Agent einschalten.
+2. Im ALT-GR-Menü KI-Agent und AutoWalk einschalten.
 3. Für Economy, Mob Combat, AutoSell und Skill Tree die jeweiligen Module einschalten.
 4. Ollama mit einem lokalen Modell starten (Standard: qwen2.5:3b).
 5. Agent starten:
