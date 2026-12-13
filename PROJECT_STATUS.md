@@ -1,0 +1,58 @@
+# AutoAction – verbindliches Projektziel und Status
+
+## Verbindliches Endziel
+
+AutoAction soll Minecraft Survival vom Spielstart bis zum Abschluss der Survival-Progression möglichst vollständig selbstständig spielen können. Neue Systeme werden in das bestehende AutoAction-Projekt integriert. Bestehende Funktionen, Konfigurationen und lokale Erfahrungsdaten müssen erhalten bleiben.
+
+## Statusdefinition
+
+- **Geplant:** Ziel ist festgelegt, aber die Funktion ist noch nicht implementiert.
+- **Implementiert:** Code ist im Repository vorhanden. Das bedeutet noch nicht, dass die Funktion im Spiel zuverlässig arbeitet.
+- **Erfolgreich getestet:** Automatisierte Tests oder dokumentierte In-Game-Tests haben die Funktion erfolgreich geprüft. Bei In-Game-Funktionen muss der Test in der tatsächlichen Minecraft-Version erfolgen.
+
+Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für korrektes Verhalten im Spiel.
+
+## Gesamtstatus
+
+| Bereich | Status | Präzisierung |
+|---|---|---|
+| Weltwahrnehmung | Implementiert – teilweise | Lokale Blockkarte, Inventar, Ausrüstung, Position, Dimension, Spieler und einige Gefahren werden beobachtet. Noch kein vollständiges Weltmodell. |
+| A*-Navigation | Implementiert – Prototyp | Lokale Wegsuche auf beobachteten Blöcken und schrittweise Neuplanung. Keine Fernnavigation, keine vollständige Höhlen-/Biome-/Dimensionsnavigation. |
+| AutoMine | Implementiert – teilweise | Werkzeugauswahl für einen anvisierten Block. Vollständige Zielsuche, Abbauplanung und Ressourcenstrategie fehlen. |
+| Essen und Sicherheitsüberwachung | Implementiert – teilweise | AutoEat und Stopps bei bestimmten Gefahren sind vorhanden. Vollständiges Gesundheits- und Vorratsmanagement fehlt. |
+| Inventar und Ausrüstung | Implementiert – teilweise | Beobachtung von Inventar/Ausrüstung und AutoTotem-Grundfunktion. Automatisches Sortieren, Reparieren und umfassendes Ausrüsten fehlen. |
+| Erfahrungsdaten | Implementiert – teilweise | Lokales SQLite-Protokoll für beobachtete Bewegungsresultate. Kein Training von Modellgewichten und noch keine nachgewiesene Strategieverbesserung. |
+| Aufgabenfortsetzung | Implementiert – teilweise | Aktives Koordinaten-Navigationsziel kann lokal gespeichert und nach Neustart wieder geladen werden. Allgemeine Langzeit-Aufgabenplanung fehlt. |
+| Crafting und Smelting | Geplant | Rezeptplanung, Werkbank-/Ofeninteraktion und Ausführung fehlen. |
+| Automatische Inventarverwaltung | Geplant | Sortieren, Transfer, Platzmanagement und Item-Prioritäten fehlen. |
+| AutoSell | Geplant | Robuste Erkennung und Bedienung unterschiedlicher Sell-GUIs fehlen. |
+| Elytra- und Boots-Navigation | Geplant | Steuerung, Start/Landung, Hindernis- und Wasserwegplanung fehlen. |
+| Farming | Geplant | Anbau, Wachstumserkennung, Ernte und Wiederbepflanzung fehlen. |
+| Lagerverwaltung | Geplant | Kisten erkennen, Items zuordnen und Lagerbestände verwalten fehlen. |
+| Höhlen-, Biom- und Struktur-Erkundung | Geplant | Langstrecken-Erkundung und systematische Kartierung fehlen. |
+| Nether-Erkundung und Festungssuche | Geplant | Portalreise, sichere Navigation und Struktur-Erkennung fehlen. |
+| Stronghold- und Endportal-Suche | Geplant | Enderaugen-Navigation, Stronghold-Erkennung und Portalaktivierung fehlen. |
+| End-Progression | Geplant | Vollständige Endgame-Planung und Abschlussprüfung fehlen. |
+| Alternative Strategien nach Fehlern | Geplant | Fehlerklassifikation, Wiederherstellung und kontrollierte Neuplanung fehlen. |
+| Vollständige autonome Survival-Progression | Geplant | Das verbindliche Gesamtziel ist noch nicht erreicht. |
+
+## Erhaltungsregeln
+
+1. Bestehende Funktionen, Spielerdaten, lokale Erfahrungsdaten und Konfigurationen dürfen bei Erweiterungen nicht unbeabsichtigt gelöscht oder zurückgesetzt werden.
+2. Neue Systeme werden in AutoAction integriert; kein separates Ersatzprojekt.
+3. Änderungen an Datenformaten benötigen Migration oder Rückwärtskompatibilität.
+4. Jede neue Funktion erhält Tests für ihre Kernlogik.
+5. In-Game-Verhalten wird erst nach Tests in Minecraft 26.3 als erfolgreich getestet markiert.
+6. Sicherheitsstopps, manueller Eingriff und Not-Aus müssen Vorrang vor autonomen Aktionen haben.
+7. Der Agent darf bei unvollständiger Wahrnehmung nicht so tun, als kenne er unbekannte Weltbereiche.
+
+## Bereits vorhandene Entwicklungsgrundlagen
+
+- Fabric-Mod für Minecraft 26.3.
+- Lokale Agent-Bridge auf Loopback mit Token-Prüfung und begrenzter Bewegungs-Allowlist.
+- Python-Agent mit lokalem Modellanschluss.
+- Lokale SQLite-Erfahrungsdatenbank.
+- Lokaler A*-Prototyp und Fortschrittsplaner.
+- CI mit Python-Tests und Gradle-Build.
+
+Dieses Dokument ist der Statusmaßstab. Statusänderungen müssen durch Code und passende Tests belegt sein.
