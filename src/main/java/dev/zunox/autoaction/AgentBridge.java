@@ -143,6 +143,7 @@ public final class AgentBridge {
             var menu = client.player.containerMenu;
             openMenu.addProperty("containerId", menu.containerId);
             openMenu.addProperty("type", menu.getClass().getSimpleName());
+            openMenu.addProperty("title", menu.getTitle().getString());
             JsonArray menuSlots = new JsonArray();
             for (int slotIndex = 0; slotIndex < menu.slots.size() && slotIndex < 128; slotIndex++) {
                 var slot = menu.slots.get(slotIndex);
@@ -399,9 +400,19 @@ public final class AgentBridge {
                 write(writer, response);
                 return;
             }
+            if ("server_command".equals(type)) {
+                if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
+                String command = request.has("command") ? request.get("command").getAsString().toLowerCase() : "";
+                if (!Set.of("bal", "ah", "shop", "sell", "baltop", "pay").contains(command)) {
+                    write(writer, error("command_not_allowlisted")); return;
+                }
+                CHAT_COMMANDS.offer(command);
+                JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
+            }
             if ("check_balance".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
-                latestBalanceMessage = "";\n                CHAT_COMMANDS.offer("bal");
+                latestBalanceMessage = "";
+                CHAT_COMMANDS.offer("bal");
                 JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
