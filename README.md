@@ -23,7 +23,7 @@ Der optionale lokale Python-Agent kommuniziert über eine token-geschützte Loop
 - Beobachtung von Inventar, Ausrüstung, Position, Dimension, geladenen Blöcken, nahen Spielern und lebenden Entitäten.
 - Lokale A*-Wegplanung auf beobachteten Blöcken; unbekannte Felder werden nicht als sicher angenommen.
 - AutoMine: sichtbare Erz-Ziele erkennen und passendes Werkzeug aus der Hotbar wählen.
-- AutoFarm: reife, sichtbare Standard-Feldfrüchte erkennen und ernten.
+- AutoFarm: reife, sichtbare Standard-Feldfrüchte erkennen, ernten und mit passenden Samen aus der Hotbar wieder bepflanzen.
 - AutoEat, AutoTotem, AutoFishing, AutoEscape, Hazard Scanner, Food Manager und Durability Alert.
 - AutoSell: nur klar betitelte Sell-Menüs werden verarbeitet; normale Kisten werden nicht automatisch geleert.
 - Economy Assistant: /bal wird beim ersten Agent-Start pro Server geprüft. Mit aktiviertem Economy Assistant werden /ah, /shop und /baltop einmalig und nur lesend untersucht. Es werden keine Käufe ausgelöst.
