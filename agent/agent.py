@@ -20,6 +20,7 @@ BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = 38761
 MAX_ACTION_TICKS = 4
 MAX_HEALTH_FOR_MOVEMENT = 6.0
+MIN_AIR_SUPPLY = 60
 KNOWLEDGE_FILE = Path(__file__).with_name("knowledge.json")
 
 
@@ -118,7 +119,14 @@ def safe_fallback(state, previous_position=None):
         hunger = int(state.get("hunger", 20))
     except (TypeError, ValueError):
         return {"keys": [], "ticks": 1}
-    if health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6 or not state.get("onGround", False):
+    if (health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6
+            or not state.get("onGround", False) or state.get("onFire", False)
+            or state.get("playerNearby", False)):
+        return {"keys": [], "ticks": 1}
+    try:
+        if int(state.get("airSupply", 300)) <= MIN_AIR_SUPPLY:
+            return {"keys": [], "ticks": 1}
+    except (TypeError, ValueError):
         return {"keys": [], "ticks": 1}
     pos = tuple(round(float(state.get(k, 0)), 1) for k in ("x", "y", "z"))
     if previous_position == pos:
@@ -148,6 +156,7 @@ def ask_local_model(ollama_url, model, state, knowledge, memories):
             "Nur keys und ticks zurückgeben.",
             "Maximal 4 Ticks pro Entscheidung.",
             "Bei niedriger Gesundheit, fehlendem Boden oder Unsicherheit anhalten.",
+            "Bei Feuer, knappem Sauerstoff oder Spielern in unmittelbarer Nähe anhalten.",
             "Keine gegensätzlichen Richtungen gleichzeitig."
         ]
     }
@@ -240,7 +249,14 @@ def main():
                 hunger = int(state.get("hunger", 20))
             except (TypeError, ValueError):
                 hunger = 0
-            if health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6 or not state.get("onGround", False):
+            if (health <= MAX_HEALTH_FOR_MOVEMENT or hunger <= 6
+                    or not state.get("onGround", False) or state.get("onFire", False)
+                    or state.get("playerNearby", False)):
+                decision = {"keys": [], "ticks": 1}
+            try:
+                if int(state.get("airSupply", 300)) <= MIN_AIR_SUPPLY:
+                    decision = {"keys": [], "ticks": 1}
+            except (TypeError, ValueError):
                 decision = {"keys": [], "ticks": 1}
 
             result = request_bridge(token, {
