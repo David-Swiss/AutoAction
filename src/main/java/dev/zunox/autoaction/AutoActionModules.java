@@ -41,7 +41,7 @@ public final class AutoActionModules {
     }
     public static void toggle(String id) { setEnabled(id, !enabled(id)); }
     public static void tick(Minecraft client) {
-        // Feature controllers will be connected here in separate, testable classes.
+        HazardScanner.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
