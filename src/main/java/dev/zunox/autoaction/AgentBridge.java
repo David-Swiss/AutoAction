@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.core.component.DataComponents;
 
 import java.io.BufferedReader;
@@ -264,8 +264,8 @@ public final class AgentBridge {
                     && client.player.containerMenu.containerId == guiClick.containerId()
                     && guiClick.slot() < client.player.containerMenu.slots.size()
                     && client.gameMode != null) {
-                client.gameMode.handleInventoryMouseClick(guiClick.containerId(), guiClick.slot(),
-                        guiClick.button(), ClickType.PICKUP, client.player);
+                client.gameMode.handleContainerInput(guiClick.containerId(), guiClick.slot(),
+                        guiClick.button(), ContainerInput.PICKUP, client.player);
             }
         }
 
