@@ -1,48 +1,54 @@
 # AutoAction – lokaler KI-Agent
 
-## Survival-Funktionen
-
-- **AutoEat:** isst automatisch aus der Hotbar, wenn Hunger niedrig ist. Es wählt essbare Nahrung und stellt danach den vorherigen Hotbar-Slot wieder her.
-- **Food Manager:** zählt essbare Vorräte im Inventar und warnt bei knappen Vorräten.
-- **Food Production Planner:** erinnert bei knappen Vorräten daran, die Versorgung zu planen. Automatisches Farmen, Ernten oder Kochen ist noch nicht enthalten.
-- **Health Manager:** warnt bei kritischer Gesundheit oder starkem Hunger.
-- **Durability Alert:** überwacht beschädigbare Gegenstände im Inventar und warnt vor fast kaputter Ausrüstung.
-- **AutoTotem:** rüstet ein vorhandenes Totem automatisch in der Zweithand aus.
-
 ## Start
 
-1. Mod in einer lokalen Minecraft-Instanz installieren und starten.
-2. Im AutoAction-Menü die gewünschten Survival-Module aktivieren.
-3. Für den KI-Agent Ollama starten und ein lokales Modell laden.
-4. Python 3 starten:
+1. AutoAction in Minecraft 26.3 starten.
+2. Im ALT-GR-Menü KI-Agent aktivieren.
+3. Für gewünschte Funktionen Economy Assistant, AutoSell, Mob Combat und Skill Tree einschalten.
+4. Ollama lokal starten (Standardmodell qwen2.5:3b).
+5. Python-Agent starten:
 
 ```bash
 python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token"
 ```
 
-## A*-Navigation
+Die Agent-Bridge lauscht ausschließlich auf 127.0.0.1:38761 und verlangt das lokale Token aus der AutoAction-Konfiguration.
 
-Die lokale A*-Navigation plant auf Basis der beobachteten Blöcke einen sicheren nächsten Wegabschnitt und berechnet nach jeder neuen Beobachtung neu. Unbekannte Felder, Flüssigkeiten, Gefahren und fehlender Boden werden nicht als begehbar angenommen. Sie ist bewusst eine lokale, schrittweise Navigation und noch kein vollständiger Fernreise- oder Dimensions-Pathfinder.
+## Economy Assistant
 
-```bash
-python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" --goal 120 64 -35
-```
+Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
 
-Für diesen Modus muss `KI-Agent` im AutoAction-Menü eingeschaltet sein. Ollama wird für `--goal` nicht benötigt. Die Blockkarte wird in der Mod regelmäßig erneuert. Bei fehlendem sicheren Pfad hält der Agent an.
+Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Items. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Preise aus Item-Lore werden noch nicht zuverlässig extrahiert; daher ist noch kein echter Profitvergleich möglich.
 
-## AutoEscape
+## AutoSell
 
-Wenn AutoEscape aktiv ist und ein anderer Spieler in den Erkennungsradius kommt, versucht die Mod, sich vom nächsten Spieler wegzudrehen und einen kurzen Schritt auf einen geprüften, freien Bodenbereich zu laufen. Blockierte, flüssige oder erkennbare Gefahrenfelder werden ausgelassen. Die Funktion greift nicht an und loggt nicht automatisch aus.
+AutoSell verarbeitet nur geöffnete Container-Menüs, deren Titel eindeutig sell, verkauf oder verkaufen enthält. Normale Kisten und Shop-Menüs werden nicht automatisch geleert. Die Mod verschiebt geeignete Inventarstapel in freie mittlere Slots und prüft die Verschiebung vor dem Schließen des Menüs.
 
-## AutoFarm: reife Feldfrüchte
+Die Funktion schützt bekannte Werkzeuge, Rüstung, Totems und mehrere wertvolle Items. Sie hat noch keine konfigurierbare Whitelist und kann daher weiterhin Materialien verkaufen, die der Spieler behalten wollte. Auf Servern mit anders benannten Sell-GUIs muss die Erkennung angepasst werden.
 
-AutoFarm sucht in einem begrenzten Umkreis nach direkt sichtbaren, reifen Weizen-, Karotten-, Kartoffel-, Rote-Bete- und Netherwarzen-Blöcken und baut ein anvisiertes reifes Feld ab. Es pflanzt derzeit noch nicht automatisch nach und verwaltet weder Lager noch Ernteverkauf.
+## Mob Combat
 
-## AutoMine: sichtbare Erz-Ziele
+Mob Combat ist ein optionaler Agent-Skill. Er wählt ausschließlich nahe, als feindlich erkannte Minecraft-Mobs aus; Spieler und passive Tiere sind keine Ziele. Der Agent dreht sich zum Ziel und greift mit einem bereits gehaltenen Schwert, einer Axt oder einem Dreizack an. Bei mehreren nahen Gegnern oder niedrigerer Gesundheit kann er ein Schild in der Zweithand hochhalten. Bei geringer Gesundheit, Feuer, fehlendem Boden, wenig Nahrung, knappem Sauerstoff oder nahen Spielern stoppt er.
 
-Wenn das AutoMine-Modul aktiv ist und der Spieler gerade keinen Block anvisiert, sucht die Mod in einem begrenzten Umkreis nach direkt sichtbaren Erzen. Sie richtet die Sicht auf das nächste sichere Ziel aus. Erze hinter Wänden werden nicht als direkt erreichbar behandelt; Ziele mit benachbarten Lava-/Feuer-/Magma-Blöcken werden ausgelassen. Sobald ein Block im Fadenkreuz liegt, wählt AutoMine das geeignetste Werkzeug aus der Hotbar.
+Er wechselt noch nicht selbstständig die Waffe, verfolgt keine Gegner über längere Strecken und beherrscht keine vollständige Kampf- oder Bossstrategie. Die Funktion wurde automatisiert getestet, aber noch nicht im Minecraft-Spiel verifiziert.
 
-Diese Funktion ist eine lokale Zielerfassung, keine vollständige Minenexpedition: Tunnelbau, Wegplanung zu verdeckten Erzen, Inventar- und Haltbarkeitsplanung sowie In-Game-Verifikation sind weitere Arbeitsschritte.
+## Skill Tree
+
+Der Skill Tree leitet Freischaltungen aus beobachteten Fakten ab: Nahrungsreserve, Werkzeuge, Waffen, Schild/Rüstung, Dimension und erkannte Economy-Funktionen. Er vergibt keine erfundenen Erfahrungspunkte und schaltet keine Gegenstände frei. Bei aktiviertem Skill-Tree-Modul zeigt der Agent freigeschaltete Fähigkeiten in seiner Konsole.
+
+## Navigation und Survival
+
+- A*-Navigation: lokale, schrittweise Wegplanung auf der begrenzten beobachteten Blockkarte.
+- AutoMine: erkennt direkt sichtbare Erze und wählt ein geeignetes Werkzeug; kein vollständiger Tunnelbau.
+- AutoFarm: erntet direkt sichtbare reife Standardfeldfrüchte; Wiederbepflanzung und Lagerung fehlen.
+- AutoEat: verwendet geeignete Nahrung aus der Hotbar.
+- AutoTotem: rüstet ein vorhandenes Totem in die Zweithand.
+- AutoEscape: bewegt sich von nahen Spielern weg; greift nicht an und loggt nicht aus.
+- Hazard Scanner, Food Manager und Durability Alert überwachen erkannte Risiken und Vorräte.
+
+## Aufgaben und Rezeptplanung
+
+Gespeicherte Koordinatenziele, Wegpunkte und Beobachtungs-/Fehlerprotokolle liegen lokal in SQLite. Die Rezeptplanung zeigt Materialabhängigkeiten, führt Crafting aber noch nicht selbst aus.
 
 ## Tests
 
@@ -51,8 +57,6 @@ cd agent
 python -m unittest discover -v
 ```
 
-## Grenzen
+## Bekannte Grenzen
 
-AutoEat kann Nahrung nur aus der Hotbar verwenden. Die Mod überwacht Gesundheit, Hunger und Ausrüstung lokal. Der Food Production Planner gibt aktuell Hinweise; autonomes Farmen, Ernten, Kochen, Crafting und Verschieben von Items benötigen zusätzliche Interaktions- und Weltbeobachtungsfunktionen.
-
-Die Erfahrungsdatenbank protokolliert beobachtete Bewegungsresultate; sie trainiert keine Modellgewichte. Die aktuelle Version kann noch nicht Minecraft autonom durchspielen. Crafting, echtes Abbauen mit Werkzeugwechsel, Sell-GUI-Interaktion, Elytra-/Boots-Steuerung, Farm- und Lagerlogik sowie Nether-/Stronghold-/End-Progression sind noch nicht implementiert.
+Der Agent kann Minecraft noch nicht autonom vom Start bis zum Ende durchspielen. Es fehlen insbesondere GUI-Crafting/Smelting, vollständige Inventarverwaltung, Wiederbepflanzung, Lagerlogik, Fernnavigation, sichere Nether-/Stronghold-/End-Reisen, Elytra-/Boot-Steuerung und ein echter Economy-Profitplaner mit Preis-/Lore-Auswertung. Serverbefehle und Menüs unterscheiden sich je nach Plugin. Ein CI-Build ersetzt keine In-Game-Tests.
