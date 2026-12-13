@@ -69,7 +69,7 @@ def plan_local_path(state, goal, max_nodes=1800):
         x, y, z = current
         remaining = hypot(gx - x, gz - z)
         score = remaining + current_cost * 0.08
-        if current != start and remaining < goal_distance - 1.0 and score < best_score:
+        if current != start and remaining < goal_distance - 0.35 and score < best_score:
             best = current
             best_score = score
 
