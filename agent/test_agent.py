@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload)
+                   container_click_payload, sell_menu_transfer_plan)
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -33,6 +33,21 @@ class AgentDecisionTests(unittest.TestCase):
             with self.subTest(slot=slot, button=button):
                 with self.assertRaises(ValueError):
                     container_click_payload(state, slot, button)
+
+
+    def test_sell_menu_plan_uses_middle_chest_slots_and_keeps_tools(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:cobblestone"
+        slots[28]["item"] = "minecraft:diamond_pickaxe"
+        state = {"menu": {"open": True, "containerId": 9, "slots": slots}}
+        self.assertEqual(sell_menu_transfer_plan(state), [(27, 11)])
+
+    def test_sell_menu_plan_rejects_non_chest_and_closed_menus(self):
+        self.assertEqual(sell_menu_transfer_plan({"menu": {"open": False}}), [])
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(50)]
+        self.assertEqual(sell_menu_transfer_plan({
+            "menu": {"open": True, "containerId": 3, "slots": slots}
+        }), [])
 
     def test_removes_conflicting_directions(self):
         self.assertEqual(
