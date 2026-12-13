@@ -32,14 +32,17 @@ SMELTING_RECIPES = {
     "minecraft:iron_ingot": {
         "inputs": {"minecraft:raw_iron": 1},
         "fuel": "minecraft:coal",
+        "fuel_per_items": 8,
     },
     "minecraft:gold_ingot": {
         "inputs": {"minecraft:raw_gold": 1},
         "fuel": "minecraft:coal",
+        "fuel_per_items": 8,
     },
     "minecraft:glass": {
         "inputs": {"minecraft:sand": 1},
         "fuel": "minecraft:coal",
+        "fuel_per_items": 8,
     },
 }
 
@@ -79,6 +82,7 @@ def plan_crafting(target, amount, inventory):
     available = _counts(inventory)
     missing = Counter()
     steps = []
+    smelt_steps = []
     visiting = set()
 
     def ensure(item_id, quantity):
@@ -90,45 +94,60 @@ def plan_crafting(target, amount, inventory):
         if not deficit:
             return
         recipe = CRAFTING_RECIPES.get(item_id)
-        if recipe is None or item_id in visiting:
+        if item_id in visiting:
             missing[item_id] += deficit
             return
 
-        output_count, ingredients = recipe
-        batches = ceil(deficit / output_count)
+        if recipe is not None:
+            output_count, ingredients = recipe
+            batches = ceil(deficit / output_count)
+            visiting.add(item_id)
+            for ingredient, ingredient_count in ingredients.items():
+                ensure(ingredient, ingredient_count * batches)
+            visiting.remove(item_id)
+            steps.append({
+                "item": item_id,
+                "batches": batches,
+                "output": output_count * batches,
+                "ingredients": {
+                    ingredient: ingredient_count * batches
+                    for ingredient, ingredient_count in ingredients.items()
+                },
+            })
+            available[item_id] += output_count * batches - deficit
+            return
+
+        smelting = SMELTING_RECIPES.get(item_id)
+        if smelting is None:
+            missing[item_id] += deficit
+            return
+        batches = deficit
         visiting.add(item_id)
-        for ingredient, ingredient_count in ingredients.items():
+        for ingredient, ingredient_count in smelting["inputs"].items():
             ensure(ingredient, ingredient_count * batches)
+        fuel_count = ceil(batches / smelting.get("fuel_per_items", 8))
+        ensure(smelting["fuel"], fuel_count)
+        ensure("minecraft:furnace", 1)
         visiting.remove(item_id)
-        steps.append({
+        smelt_steps.append({
             "item": item_id,
             "batches": batches,
-            "output": output_count * batches,
-            "ingredients": {
+            "inputs": {
                 ingredient: ingredient_count * batches
-                for ingredient, ingredient_count in ingredients.items()
+                for ingredient, ingredient_count in smelting["inputs"].items()
             },
+            "fuel": smelting["fuel"],
+            "fuel_count": fuel_count,
+            "furnace_required": True,
         })
-        available[item_id] += output_count * batches - deficit
+        available[item_id] += batches - deficit
 
     ensure(target, requested)
     return {
         "target": target,
         "requested": requested,
         "craft_steps": steps,
-        "smelt_steps": [
-            {
-                "item": item_id,
-                "missing_inputs": {
-                    source: max(0, recipe["inputs"][source] - available[source])
-                    for source in recipe["inputs"]
-                    if available[source] < recipe["inputs"][source]
-                },
-                "fuel": recipe["fuel"],
-            }
-            for item_id, recipe in SMELTING_RECIPES.items()
-            if item_id in missing
-        ],
+        "smelt_steps": smelt_steps,
         "missing_materials": [
             {"id": item_id, "count": count}
             for item_id, count in sorted(missing.items())
