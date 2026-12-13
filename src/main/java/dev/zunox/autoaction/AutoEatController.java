@@ -3,7 +3,8 @@ package dev.zunox.autoaction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.FoodProperties;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.core.component.DataComponents;
 
 /** Eats suitable food from the hotbar when hunger is low. */
 public final class AutoEatController {
@@ -36,7 +37,7 @@ public final class AutoEatController {
         Inventory inventory = player.getInventory();
         int bestSlot = findBestFood(inventory, player);
         if (bestSlot < 0) return;
-        originalSlot = inventory.selected;
+        originalSlot = inventory.getSelectedSlot();
         inventory.selected = bestSlot;
         remainingUseTicks = EAT_TICKS;
         client.options.keyUse.setDown(true);
@@ -47,7 +48,7 @@ public final class AutoEatController {
         double bestScore = Double.NEGATIVE_INFINITY;
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            FoodProperties food = stack.getFoodProperties(player);
+            FoodProperties food = stack.get(DataComponents.FOOD);
             if (stack.isEmpty() || food == null) continue;
             double score = food.nutrition() * 2.0 + food.saturation();
             if (score > bestScore) {
@@ -60,7 +61,7 @@ public final class AutoEatController {
 
     private static void restoreSlot(Minecraft client) {
         if (client.player != null && originalSlot >= 0 && originalSlot < 9) {
-            client.player.getInventory().selected = originalSlot;
+            client.player.getInventory().setSelectedSlot(originalSlot);
         }
         originalSlot = -1;
         remainingUseTicks = 0;
