@@ -2,7 +2,7 @@ package dev.zunox.autoaction;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -34,11 +34,11 @@ public final class AutoTotemController {
 
             // Player inventory menu: hotbar indices 0-8 map to menu slots 36-44.
             int menuSlot = inventorySlot < 9 ? inventorySlot + 36 : inventorySlot;
-            client.gameMode.handleInventoryMouseClick(
+            client.gameMode.handleContainerInput(
                     client.player.containerMenu.containerId,
                     menuSlot,
                     40, // Swap with the offhand slot.
-                    ClickType.SWAP,
+                    ContainerInput.SWAP,
                     client.player
             );
             cooldown = 20;
