@@ -9,6 +9,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.FoodProperties;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -91,6 +93,30 @@ public final class AgentBridge {
         state.addProperty("yaw", client.player.getYRot());
         state.addProperty("pitch", client.player.getXRot());
         state.addProperty("health", client.player.getHealth());
+        state.addProperty("hunger", client.player.getFoodData().getFoodLevel());
+        state.addProperty("saturation", client.player.getFoodData().getSaturationLevel());
+        state.addProperty("selectedSlot", client.player.getInventory().selected);
+        JsonArray inventory = new JsonArray();
+        for (int slot = 0; slot < client.player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = client.player.getInventory().getItem(slot);
+            if (stack.isEmpty()) continue;
+            JsonObject item = new JsonObject();
+            item.addProperty("slot", slot);
+            item.addProperty("name", stack.getHoverName().getString());
+            item.addProperty("count", stack.getCount());
+            FoodProperties food = stack.getFoodProperties(client.player);
+            item.addProperty("edible", food != null);
+            if (food != null) {
+                item.addProperty("nutrition", food.nutrition());
+                item.addProperty("saturation", food.saturation());
+            }
+            item.addProperty("damageable", stack.isDamageableItem());
+            if (stack.isDamageableItem()) {
+                item.addProperty("durabilityPercent", Math.max(0, 100 * (stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage()));
+            }
+            inventory.add(item);
+        }
+        state.add("inventory", inventory);
         state.addProperty("onGround", client.player.onGround());
         state.addProperty("dimension", client.level.dimension().toString());
         latestState = state;
