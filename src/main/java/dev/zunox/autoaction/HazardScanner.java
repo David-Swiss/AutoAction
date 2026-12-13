@@ -33,7 +33,7 @@ public final class HazardScanner {
         if (!warning.equals(lastWarning)) {
             lastWarning = warning;
             if (!warning.isEmpty()) {
-                client.gui.setOverlayMessage(Component.literal("AutoAction: " + warning), false);
+                client.player.displayClientMessage(Component.literal("AutoAction: " + warning), true);
             }
         }
     }
