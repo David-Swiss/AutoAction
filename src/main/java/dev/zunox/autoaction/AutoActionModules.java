@@ -17,7 +17,8 @@ public final class AutoActionModules {
         register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
         register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
         register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
-        register("auto_totem", "AutoTotem", "Keep track of offhand totem status", Category.INVENTORY);
+        register("auto_totem", "Totem Monitor", "Warn when an offhand totem is missing", Category.INVENTORY);
+        register("durability_alert", "Durability Alert", "Warn when held tools are close to breaking", Category.SAFETY);
         register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
         register("auto_elytra", "AutoElytra", "Elytra travel assistant", Category.MOVEMENT);
         register("auto_boat", "AutoBoat", "Boat travel assistant", Category.MOVEMENT);
@@ -44,6 +45,7 @@ public final class AutoActionModules {
         HazardScanner.tick(client);
         BasicActionController.tick(client);
         AutoFishingController.tick(client);
+        InventorySafetyMonitor.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
