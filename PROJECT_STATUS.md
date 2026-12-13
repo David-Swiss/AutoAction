@@ -16,24 +16,27 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 
 | Bereich | Status | Präzisierung |
 |---|---|---|
-| Weltwahrnehmung | Implementiert – teilweise | Lokale Blockkarte, Inventar, Ausrüstung, Position, Dimension, Spieler und einige Gefahren werden beobachtet. Noch kein vollständiges Weltmodell. |
+| Weltwahrnehmung | Implementiert – teilweise | Lokale Blockkarte, Inventar, Ausrüstung, Position, Dimension, Spieler und nahe lebende Entitäten werden beobachtet. Kein vollständiges Weltmodell. |
 | A*-Navigation | Implementiert – Prototyp | Lokale Wegsuche auf beobachteten Blöcken und schrittweise Neuplanung. Keine Fernnavigation, keine vollständige Höhlen-/Biome-/Dimensionsnavigation. |
-| AutoMine | Implementiert – teilweise | Werkzeugauswahl für einen anvisierten Block. Vollständige Zielsuche, Abbauplanung und Ressourcenstrategie fehlen. |
-| Essen und Sicherheitsüberwachung | Implementiert – teilweise | AutoEat und Stopps bei bestimmten Gefahren sind vorhanden. Vollständiges Gesundheits- und Vorratsmanagement fehlt. |
-| Inventar und Ausrüstung | Implementiert – teilweise | Beobachtung von Inventar/Ausrüstung und AutoTotem-Grundfunktion. Automatisches Sortieren, Reparieren und umfassendes Ausrüsten fehlen. |
-| Erfahrungsdaten | Implementiert – teilweise | Lokales SQLite-Protokoll für beobachtete Bewegungsresultate. Kein Training von Modellgewichten und noch keine nachgewiesene Strategieverbesserung. |
-| Aufgabenfortsetzung | Implementiert – teilweise | Aktives Koordinaten-Navigationsziel kann lokal gespeichert und nach Neustart wieder geladen werden. Allgemeine Langzeit-Aufgabenplanung fehlt. |
-| Crafting und Smelting | Geplant | Rezeptplanung, Werkbank-/Ofeninteraktion und Ausführung fehlen. |
+| AutoMine | Implementiert – teilweise | Sichtbare Erz-Zielerkennung und Hotbar-Werkzeugwahl. Kein autonomer Tunnelbau oder vollständiger Ressourcenplan. |
+| Essen und Sicherheitsüberwachung | Implementiert – teilweise | AutoEat, AutoTotem, Hazard Scanner, Food Manager und Stopps bei mehreren Risiken vorhanden. Vollständiges Gesundheits- und Vorratsmanagement fehlt. |
+| Inventar und Ausrüstung | Implementiert – teilweise | Inventar-/Rüstungsbeobachtung und AutoTotem. Automatisches Sortieren, Reparieren, Hotbar-Management und umfassendes Ausrüsten fehlen. |
+| Erfahrungsdaten | Implementiert – teilweise | Lokales SQLite-Protokoll für Beobachtungen, Fehler, Aufgaben, Wegpunkte und Serverprofile. Kein Training von Modellgewichten. |
+| Aufgabenfortsetzung | Implementiert – teilweise | Aktives Koordinatenziel und Wegpunkte werden lokal gespeichert. Allgemeine Langzeit-Aufgabenplanung fehlt. |
+| Crafting und Smelting | Implementiert – teilweise | Deterministische Rezept-/Materialplanung vorhanden; GUI-Ausführung und Ofensteuerung fehlen. |
 | Automatische Inventarverwaltung | Geplant | Sortieren, Transfer, Platzmanagement und Item-Prioritäten fehlen. |
-| AutoSell | Geplant | Robuste Erkennung und Bedienung unterschiedlicher Sell-GUIs fehlen. |
+| AutoSell | Implementiert – teilweise | Python-Agent verarbeitet klar betitelte Sell-GUIs und prüft Transfers; keine konfigurierbare Item-Whitelist und noch keine In-Game-Tests. |
 | Elytra- und Boots-Navigation | Geplant | Steuerung, Start/Landung, Hindernis- und Wasserwegplanung fehlen. |
-| Farming | Geplant | Anbau, Wachstumserkennung, Ernte und Wiederbepflanzung fehlen. |
+| Farming | Implementiert – teilweise | Sichtbare reife Standardfeldfrüchte werden erkannt und geerntet; Wiederbepflanzung und Lagerung fehlen. |
 | Lagerverwaltung | Geplant | Kisten erkennen, Items zuordnen und Lagerbestände verwalten fehlen. |
 | Höhlen-, Biom- und Struktur-Erkundung | Geplant | Langstrecken-Erkundung und systematische Kartierung fehlen. |
 | Nether-Erkundung und Festungssuche | Geplant | Portalreise, sichere Navigation und Struktur-Erkennung fehlen. |
 | Stronghold- und Endportal-Suche | Geplant | Enderaugen-Navigation, Stronghold-Erkennung und Portalaktivierung fehlen. |
 | End-Progression | Geplant | Vollständige Endgame-Planung und Abschlussprüfung fehlen. |
-| Alternative Strategien nach Fehlern | Geplant | Fehlerklassifikation, Wiederherstellung und kontrollierte Neuplanung fehlen. |
+| Alternative Strategien nach Fehlern | Implementiert – teilweise | Bewegungsfehler werden protokolliert; automatische Fehlerursachenanalyse und robuste Wiederherstellungsstrategien fehlen. |
+| Economy-Erkennung | Implementiert – teilweise | /bal wird einmal pro Server geprüft und lokal gespeichert. Mit aktivem Economy Assistant werden /ah, /shop und /baltop lesend untersucht; Preis-/Lore-Auswertung und Profitstrategie fehlen. |
+| Mob Combat | Implementiert – Prototyp | Optionales Zielen auf nahe feindliche Mobs, Angriff mit bereits gehaltener Waffe und Schildblock unter Druck. Keine Spielerziele; keine Boss-/Fernkampfstrategie; In-Game-Test fehlt. |
+| Skill Tree | Implementiert – Prototyp | Observation-basierte Freischaltungen für Survival, Bergbau, Mob-Kampf und Economy. Kein XP-System und keine GUI-Fähigkeitsansicht. |
 | Vollständige autonome Survival-Progression | Geplant | Das verbindliche Gesamtziel ist noch nicht erreicht. |
 
 ## Erhaltungsregeln
