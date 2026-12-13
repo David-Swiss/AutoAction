@@ -18,7 +18,7 @@ Die Agent-Bridge lauscht ausschließlich auf 127.0.0.1:38761 und verlangt das lo
 
 Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
 
-Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Items. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Preise aus Item-Lore werden noch nicht zuverlässig extrahiert; daher ist noch kein echter Profitvergleich möglich.
+Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Preisformate werden noch nicht zuverlässig normalisiert und nicht serverübergreifend verglichen; daher gibt es noch keinen echten Profitvergleich. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
 
 ## AutoSell
 
