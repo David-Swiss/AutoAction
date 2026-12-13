@@ -12,7 +12,7 @@ public final class AutoActionModules {
     private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
 
     static {
-        register("ai_agent", "KI-Agent", "Local AI bridge for observation and short movement actions", Category.NAVIGATION);
+        register("ai_agent", "KI-Agent", "Bridge zum separat gestarteten lokalen Python-Agent und Ollama-Modell", Category.NAVIGATION);
         register("auto_walk", "AutoWalk", "Enable local model movement and A* navigation for saved coordinate goals", Category.NAVIGATION);
         register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
         register("auto_mine", "AutoMine", "Selects a suitable hotbar tool and targets directly visible nearby ores", Category.PLAYER);
@@ -45,8 +45,12 @@ public final class AutoActionModules {
     }
     public static Map<String, Module> all() { return Map.copyOf(MODULES); }
     public static boolean enabled(String id) { return ENABLED.getOrDefault(id, false); }
+    public static boolean implemented(String id) {
+        Module module = MODULES.get(id);
+        return module != null && !module.description().startsWith("PLANNED");
+    }
     public static void setEnabled(String id, boolean enabled) {
-        if (!MODULES.containsKey(id)) return;
+        if (!implemented(id)) return;
         ENABLED.put(id, enabled);
         AutoActionConfig.save();
     }
@@ -67,7 +71,7 @@ public final class AutoActionModules {
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
-            if (MODULES.containsKey(id)) ENABLED.put(id, enabled);
+            if (implemented(id)) ENABLED.put(id, enabled);
         });
     }
     static Map<String, Boolean> snapshot() { return Map.copyOf(ENABLED); }
