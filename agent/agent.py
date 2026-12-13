@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """AutoAction local agent: guarded decision loop with durable, local experience memory.
 
-The agent only controls short movement inputs exposed by AgentBridge. It does not
-mine, attack, use items, craft, chat, or issue server commands.
+The agent uses guarded movement and hostile-mob combat inputs exposed by AgentBridge.
+Economy commands are limited to read-only discovery; it does not buy auction/shop items.
 """
 import argparse
 import json
@@ -691,6 +691,8 @@ def main():
                 progression["stage"],
                 tuple((entry["id"], entry["missing"]) for entry in progression["missing"]),
                 progression["ready"],
+                tuple(skill_tree["unlocked"]),
+                tuple(sorted(feature_status.items())),
             )
             if progress_signature != last_progress_signature:
                 missing_text = ", ".join(
