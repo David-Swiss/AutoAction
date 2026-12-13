@@ -46,7 +46,10 @@ def plan_progression(state):
         "minecraft:fermented_spider_eye", "minecraft:pufferfish", "minecraft:suspicious_stew",
     }
     food = 0
-    for stack in state.get("inventory", []) if isinstance(state.get("inventory", []), list) else []:
+    observed_inventory = state.get("inventory", [])
+    if not isinstance(observed_inventory, list):
+        observed_inventory = []
+    for stack in observed_inventory:
         if not isinstance(stack, dict) or not stack.get("edible", False):
             continue
         if stack.get("id") in unsafe_food:
