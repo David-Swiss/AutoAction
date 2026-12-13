@@ -718,6 +718,9 @@ def main():
                 progression["ready"],
                 tuple(skill_tree["unlocked"]),
                 tuple(sorted(feature_status.items())),
+                bool(state.get("skillTreeEnabled", False)),
+                bool(state.get("mobCombatEnabled", False)),
+                bool(state.get("economyAssistantEnabled", False)),
             )
             if progress_signature != last_progress_signature:
                 missing_text = ", ".join(
