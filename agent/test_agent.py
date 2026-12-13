@@ -3,10 +3,26 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan)
+                   container_click_payload, sell_menu_transfer_plan, classify_economy_message)
 
 
 class AgentDecisionTests(unittest.TestCase):
+    def test_balance_message_detects_economy(self):
+        self.assertEqual(classify_economy_message("Balance: $1,250.50"), "economy")
+        self.assertEqual(classify_economy_message("Du hast 0 Coins"), "economy")
+
+    def test_balance_message_detects_unknown_command(self):
+        self.assertEqual(classify_economy_message("Unknown command: /bal"), "no_economy")
+        self.assertEqual(classify_economy_message(""), "unknown")
+
+    def test_server_economy_profile_persists(self):
+        with tempfile.TemporaryDirectory() as directory:
+            memory = ExperienceMemory(Path(directory) / "memory.sqlite")
+            memory.save_server_economy("play.example.net", "economy", "Balance: $10")
+            self.assertEqual(memory.get_server_economy("play.example.net"),
+                             {"mode": "economy", "message": "Balance: $10"})
+            memory.close()
+
     def test_filters_unknown_keys_and_limits_ticks(self):
         self.assertEqual(
             validate_decision({"keys": ["forward", "attack", "jump"], "ticks": 99}),
