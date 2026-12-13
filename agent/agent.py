@@ -125,13 +125,27 @@ def execute_sell_menu(token, state, delay=0.3):
         current_menu = current.get("menu", {})
         if not current_menu.get("open") or current_menu.get("containerId") != menu.get("containerId"):
             return {"ok": False, "moved": moved, "error": "menu_changed"}
+        current_slots = current_menu.get("slots", [])
+        if source >= len(current_slots) or target >= len(current_slots):
+            return {"ok": False, "moved": moved, "error": "menu_slots_changed"}
+        expected_item = current_slots[source].get("item", "minecraft:air")
+        if not expected_item or expected_item == "minecraft:air":
+            continue
         for slot in (source, target):
             result = click_container_slot(token, current, slot)
             if not result.get("ok"):
                 return {"ok": False, "moved": moved, "error": result.get("error", "click_failed")}
-            time.sleep(max(0.15, min(1.0, delay)))
+            time.sleep(max(0.2, min(1.0, delay)))
             fresh = request_bridge(token, {"type": "observe"})
             current = fresh.get("state", {})
+        verified_menu = current.get("menu", {})
+        verified_slots = verified_menu.get("slots", []) if verified_menu.get("open") else []
+        if (not verified_menu.get("open")
+                or verified_menu.get("containerId") != menu.get("containerId")
+                or source >= len(verified_slots) or target >= len(verified_slots)
+                or verified_slots[source].get("item") != "minecraft:air"
+                or verified_slots[target].get("item") != expected_item):
+            return {"ok": False, "moved": moved, "error": "transfer_not_verified_menu_left_open"}
         moved += 1
     result = request_bridge(token, {"type": "close_container", "containerId": menu.get("containerId")})
     if not result.get("ok"):
