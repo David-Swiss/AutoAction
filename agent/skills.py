@@ -59,8 +59,12 @@ def evaluate_skill_tree(state, economy_mode="unknown", economy_features=None):
     ids = {entry.get("id") for entry in inventory if isinstance(entry, dict)}
     unlocked = {"survival_basics"}
     safe_food = 0
+    unsafe_food = {"minecraft:rotten_flesh", "minecraft:poisonous_potato",
+                   "minecraft:spider_eye", "minecraft:fermented_spider_eye",
+                   "minecraft:pufferfish", "minecraft:suspicious_stew", "minecraft:chorus_fruit"}
     for entry in inventory:
-        if not isinstance(entry, dict) or not entry.get("edible"):
+        if (not isinstance(entry, dict) or not entry.get("edible")
+                or entry.get("id") in unsafe_food):
             continue
         try:
             safe_food += max(0, int(entry.get("count", 0)))
@@ -76,12 +80,12 @@ def evaluate_skill_tree(state, economy_mode="unknown", economy_features=None):
     held = str(state.get("heldItem", ""))
     hotbar_weapons = any(
         isinstance(entry, dict) and int(entry.get("slot", 99)) < 9
-        and any(weapon in str(entry.get("id", "")) for weapon in ("_sword", "_axe", "trident", "bow"))
+        and any(weapon in str(entry.get("id", "")) for weapon in ("_sword", "_axe", "trident"))
         for entry in inventory
     )
-    if hotbar_weapons or any(weapon in held for weapon in ("_sword", "_axe", "trident", "bow")):
+    if hotbar_weapons or any(weapon in held for weapon in ("_sword", "_axe", "trident")):
         unlocked.add("combat_basics")
-    if "minecraft:shield" in ids and has_armor:
+    if "combat_basics" in unlocked and "minecraft:shield" in ids and has_armor:
         unlocked.add("combat_defense")
     if economy_mode == "economy":
         unlocked.add("economist")
@@ -92,8 +96,8 @@ def evaluate_skill_tree(state, economy_mode="unknown", economy_features=None):
         if "miner" in unlocked and "field_medic" in unlocked:
             unlocked.add("nether_explorer")
     if str(state.get("dimension", "")).endswith("the_end"):
-        if "nether_explorer" in unlocked and "combat_defense" in unlocked:
-            unlocked.add("end_explorer")
+        if "combat_defense" in unlocked and "minecraft:ender_eye" in ids:
+            unlocked.update({"nether_explorer", "end_explorer"})
     # Nodes whose prerequisites are not met are explicitly shown as locked.
     result = []
     for node_id, node in SKILL_NODES.items():
