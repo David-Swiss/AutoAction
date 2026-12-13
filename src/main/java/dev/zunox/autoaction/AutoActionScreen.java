@@ -100,7 +100,7 @@ public final class AutoActionScreen extends Screen {
         int sidebarWidth = Math.max(104, Math.min(150, width / 5));
         int mainX = left + sidebarWidth + 18;
         int mainWidth = width - sidebarWidth - 36;
-        int moduleWidth = Math.max(130, (mainWidth * 56) / 100);
+        int moduleWidth = Math.max(90, Math.min(360, (mainWidth * 56) / 100));
         int sideX = mainX + moduleWidth + 12;
 
         graphics.text(font, "AUTOACTION", left + 18, top + 14, WHITE, false);
@@ -116,7 +116,7 @@ public final class AutoActionScreen extends Screen {
             if (i < moduleOffset || i >= moduleOffset + moduleRows()) continue;
             AutoActionModules.Module module = visibleModules.get(i);
             int y = top + 110 + (i - moduleOffset) * 52;
-            graphics.text(font, trim(module.description(), Math.max(18, moduleWidth / 5)),
+            graphics.text(font, trim(module.description(), Math.max(12, moduleWidth / 6)),
                     mainX + 2, y, MUTED, false);
         }
 
@@ -196,7 +196,9 @@ public final class AutoActionScreen extends Screen {
         }
         int sidebarWidthForScroll = Math.max(104, Math.min(150, panelWidth() / 5));
         int moduleLeft = left + sidebarWidthForScroll + 10;
-        int moduleRight = left + panelWidth() - 150;
+        int mainWidthForScroll = panelWidth() - sidebarWidthForScroll - 36;
+        int moduleWidthForScroll = Math.max(90, Math.min(360, (mainWidthForScroll * 56) / 100));
+        int moduleRight = moduleLeft + moduleWidthForScroll;
         if (mouseX >= moduleLeft && mouseX <= Math.max(moduleLeft, moduleRight)
                 && mouseY >= top + 76 && mouseY <= top + panelHeight() - 50) {
             int max = Math.max(0, visibleModules.size() - moduleRows());
