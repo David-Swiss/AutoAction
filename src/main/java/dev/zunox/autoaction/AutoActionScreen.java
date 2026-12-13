@@ -74,6 +74,17 @@ public final class AutoActionScreen extends Screen {
         graphics.text(font, "CLIENT CONTROL CENTER  /  26.3", left + 166, top + 18, NEON, false);
         graphics.text(font, "MODULES", left + 18, top + 54, MUTED, false);
         graphics.text(font, categoryLabel(selected).toUpperCase(), left + 166, top + 54, NEON, false);
+        int active = 0;
+        for (String id : AutoActionModules.all().keySet()) {
+            if (AutoActionModules.enabled(id)) active++;
+        }
+        graphics.text(font, active + " AKTIV  /  " + AutoActionModules.all().size() + " MODULE", left + 166, top + 36, MUTED, false);
+        int rowY = top + 68;
+        for (AutoActionModules.Module module : AutoActionModules.all().values()) {
+            if (module.category() != selected) continue;
+            graphics.text(font, module.description(), left + 166, rowY + 27, MUTED, false);
+            rowY += 39;
+        }
         graphics.text(font, "ALT GR  •  MENU", left + 18, top + 306, MUTED, false);
     }
 
