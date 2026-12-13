@@ -20,9 +20,14 @@ public final class AutoActionClient implements ClientModInitializer {
                 "key.autoaction.open_menu", InputConstants.Type.KEYBOARD, 230, category
         ));
         AutoActionConfig.load();
+        AutoActionModules.setEnabled("ai_agent", true);
         AgentBridge.start();
+        AgentProcessManager.start();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> AgentBridge.recordBalanceMessage(message.getString()));
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> AgentBridge.stop());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            AgentProcessManager.stop();
+            AgentBridge.stop();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.consumeClick()) {
                 if (client.gui.screen() == null) client.gui.setScreen(new AutoActionScreen());
