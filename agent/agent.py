@@ -72,6 +72,13 @@ class ExperienceMemory:
                 outcome TEXT NOT NULL
             )
         """)
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS agent_state (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+        """)
         self.db.commit()
 
     def record(self, state, action, outcome):
@@ -87,6 +94,30 @@ class ExperienceMemory:
             "SELECT action,outcome FROM experiences WHERE dimension=? ORDER BY id DESC LIMIT ?",
             (str(dimension), limit)).fetchall()
         return [{"action": json.loads(a), "outcome": outcome} for a, outcome in rows]
+
+    def save_task(self, task):
+        """Persist the active high-level task so a restart can resume it."""
+        encoded = json.dumps(task, separators=(",", ":"), ensure_ascii=False)
+        self.db.execute(
+            "INSERT INTO agent_state(key,value,updated_at) VALUES('active_task',?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (encoded, int(time.time())))
+        self.db.commit()
+
+    def load_task(self):
+        row = self.db.execute(
+            "SELECT value FROM agent_state WHERE key='active_task'").fetchone()
+        if row is None:
+            return None
+        try:
+            value = json.loads(row[0])
+        except (TypeError, json.JSONDecodeError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def clear_task(self):
+        self.db.execute("DELETE FROM agent_state WHERE key='active_task'")
+        self.db.commit()
 
     def close(self):
         self.db.close()
@@ -193,7 +224,9 @@ def main():
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     parser.add_argument("--interval", type=float, default=1.0)
     parser.add_argument("--goal", nargs=3, type=float, metavar=("X", "Y", "Z"),
-                        help="World coordinates for local A* navigation")
+                        help="World coordinates for local A* navigation (saved for restart)")
+    parser.add_argument("--clear-task", action="store_true",
+                        help="Forget the saved navigation task")
     parser.add_argument("--memory-file", default=None)
     args = parser.parse_args()
 
@@ -203,6 +236,19 @@ def main():
         raise SystemExit("Die AutoAction-Token-Datei ist leer.")
     memory_path = Path(args.memory_file).expanduser() if args.memory_file else token_path.with_name("autoaction-agent-memory.sqlite")
     memory = ExperienceMemory(memory_path)
+    if args.clear_task:
+        memory.clear_task()
+    if args.goal:
+        memory.save_task({"type": "navigate", "goal": [float(v) for v in args.goal]})
+    saved_task = memory.load_task()
+    active_goal = None
+    if isinstance(saved_task, dict) and saved_task.get("type") == "navigate":
+        raw_goal = saved_task.get("goal")
+        if isinstance(raw_goal, list) and len(raw_goal) == 3:
+            try:
+                active_goal = tuple(float(v) for v in raw_goal)
+            except (TypeError, ValueError):
+                active_goal = None
     knowledge = load_knowledge()
     previous_position = None
     previous_state = None
@@ -212,10 +258,10 @@ def main():
 
     print("AutoAction Agent gestartet. STRG+C beendet ihn.")
     print("Lokale Erfahrungsdaten:", memory_path)
-    if args.goal:
-        print("A*-Navigation aktiv. Ziel:", tuple(args.goal))
+    if active_goal:
+        print("Gespeicherte A*-Aufgabe fortsetzen. Ziel:", active_goal)
     else:
-        print("Hinweis: Ohne --goal verwendet der Agent den lokalen Bewegungsplaner.")
+        print("Keine gespeicherte Navigationsaufgabe. Der Agent verwendet den lokalen Bewegungsplaner.")
     try:
         while True:
             observation = request_bridge(token, {"type": "observe"})
@@ -252,8 +298,8 @@ def main():
                 memory.record(previous_state, previous_action, outcome)
 
             decision = {"keys": [], "ticks": 1}
-            if args.goal:
-                local_path = plan_local_path(state, args.goal)
+            if active_goal:
+                local_path = plan_local_path(state, active_goal)
                 if len(local_path) >= 2:
                     decision = {"keys": keys_for_step(state, local_path[1]), "ticks": 4}
                 else:
