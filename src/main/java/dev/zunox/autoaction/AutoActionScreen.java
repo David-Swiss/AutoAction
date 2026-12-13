@@ -96,7 +96,7 @@ public final class AutoActionScreen extends Screen {
         g.text(font, "AUTONOMOUS CONTROL CENTER", l + 32, t + 35, MUTED, false);
 
         int active = 0;
-        for (String id : AutoActionModules.all().keySet()) if (AutoActionModules.enabled(id)) active++;
+        for (String id : AutoActionModules.all().keySet()) if (AutoActionModules.implemented(id) && AutoActionModules.enabled(id)) active++;
         String summary = active + " / " + AutoActionModules.all().size() + " MODULE AKTIV";
         g.text(font, summary, l + w - font.width(summary) - 20, t + 27, ACCENT, false);
 
@@ -137,14 +137,17 @@ public final class AutoActionScreen extends Screen {
         for (int i = 0; i < moduleRows() && moduleOffset + i < visibleModules.size(); i++) {
             AutoActionModules.Module module = visibleModules.get(moduleOffset + i);
             int cy = y + i * moduleRowH();
-            boolean enabled = AutoActionModules.enabled(module.id());
+            boolean available = AutoActionModules.implemented(module.id());
+            boolean enabled = available && AutoActionModules.enabled(module.id());
             boolean hover = inside(mouseX, mouseY, x, cy, w, 54);
             g.fill(x, cy, x + w, cy + 54, hover ? CARD_HOVER : CARD);
             g.fill(x, cy, x + w, cy + 1, BORDER);
             g.text(font, module.name(), x + 13, cy + 11, TEXT, false);
             drawWrapped(g, module.description(), x + 13, cy + 29, Math.max(60, w - 105), 2, MUTED);
             drawSwitch(g, x + w - 58, cy + 17, enabled);
-            g.text(font, enabled ? "AN" : "AUS", x + w - 91, cy + 22, enabled ? ACCENT : MUTED, false);
+            String stateLabel = available ? (enabled ? "AN" : "AUS") : "GEPLANT";
+            g.text(font, stateLabel, x + w - (available ? 91 : 112), cy + 22,
+                    enabled ? ACCENT : MUTED, false);
         }
         if (visibleModules.isEmpty()) {
             g.text(font, "Keine Module in dieser Kategorie.", x + 8, y + 12, MUTED, false);
@@ -248,7 +251,8 @@ public final class AutoActionScreen extends Screen {
         for (int i = 0; i < moduleRows() && moduleOffset + i < visibleModules.size(); i++) {
             int cy = my + i * moduleRowH();
             if (inside(mouseX, mouseY, mx, cy, mw, 54)) {
-                AutoActionModules.toggle(visibleModules.get(moduleOffset + i).id());
+                String moduleId = visibleModules.get(moduleOffset + i).id();
+                if (AutoActionModules.implemented(moduleId)) AutoActionModules.toggle(moduleId);
                 return true;
             }
         }
