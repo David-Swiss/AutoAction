@@ -395,7 +395,7 @@ public final class AgentBridge {
     }
 
     private static void serve() {
-        try (ServerSocket server = new ServerSocket(PORT, 16, InetAddress.getLoopbackAddress())) {
+        try (ServerSocket server = new ServerSocket(PORT, 16, InetAddress.getByName("127.0.0.1"))) {
             server.setSoTimeout(1000);
             while (running) {
                 try (Socket socket = server.accept()) {
