@@ -29,10 +29,14 @@ public final class BasicActionController {
         boolean use = AutoActionModules.enabled("auto_right_click")
                 && !AutoActionModules.enabled("auto_fishing")
                 && !AutoActionModules.enabled("auto_eat");
+        boolean replant = AutoActionModules.enabled("auto_farm")
+                && !AutoActionModules.enabled("auto_fishing")
+                && !AutoActionModules.enabled("auto_eat")
+                && AutoFarmController.shouldReplant(client);
         boolean sneak = AutoActionModules.enabled("auto_sneak");
 
         client.options.keyAttack.setDown(mine);
-        client.options.keyUse.setDown(use);
+        client.options.keyUse.setDown(use || replant);
         client.options.keyShift.setDown(sneak);
     }
 
