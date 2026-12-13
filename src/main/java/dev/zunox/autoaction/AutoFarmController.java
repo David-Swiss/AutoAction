@@ -81,10 +81,10 @@ public final class AutoFarmController {
     private static boolean isMatureCrop(BlockState state) {
         String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         if (!CROPS.contains(id)) return false;
-        for (var entry : state.getValues().entrySet()) {
-            if (!"age".equals(entry.getKey().getName())) continue;
-            if (entry.getValue() instanceof Integer age) {
-                return age >= entry.getKey().getPossibleValues().size() - 1;
+        for (var value : state.getValues().toList()) {
+            if (!"age".equals(value.property().getName())) continue;
+            if (value.value() instanceof Integer age) {
+                return age >= value.property().getPossibleValues().size() - 1;
             }
         }
         return false;
