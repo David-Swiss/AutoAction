@@ -51,6 +51,7 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
     private static volatile String latestBalanceMessage = "";
     private static volatile String latestSkillStatus = "Warte auf Skill-Tree-Agent";
+    private static volatile String latestEconomyStatus = "Wirtschaft noch nicht geprüft";
     private static volatile JsonObject latestAgentStatus = new JsonObject();
 
     private static volatile boolean running;
@@ -67,6 +68,7 @@ public final class AgentBridge {
     private AgentBridge() {}
 
     public static String skillStatus() { return latestSkillStatus; }
+    public static String economyStatus() { return latestEconomyStatus; }
 
     public static void recordBalanceMessage(String message) {
         if (message != null && !message.isBlank()) latestBalanceMessage = message.length() > 300 ? message.substring(0, 300) : message;
@@ -276,6 +278,7 @@ public final class AgentBridge {
         state.addProperty("serverId", serverId);
         state.addProperty("balanceMessage", latestBalanceMessage);
         state.addProperty("skillStatus", latestSkillStatus);
+        state.addProperty("economyStatus", latestEconomyStatus);
         state.addProperty("gameTime", client.level.getGameTime());
         state.addProperty("raining", client.level.isRaining());
         state.addProperty("thundering", client.level.isThundering());
@@ -437,6 +440,12 @@ public final class AgentBridge {
                 response.add("state", latestState.deepCopy());
                 write(writer, response);
                 return;
+            }
+            if ("economy_status".equals(type)) {
+                String summary = request.has("summary") ? request.get("summary").getAsString() : "";
+                if (summary.length() > 160) { write(writer, error("economy_status_too_long")); return; }
+                latestEconomyStatus = summary.isBlank() ? "Keine Economy-Daten" : summary;
+                JsonObject response = new JsonObject(); response.addProperty("ok", true); write(writer, response); return;
             }
             if ("skill_status".equals(type)) {
                 String summary = request.has("summary") ? request.get("summary").getAsString() : "";
