@@ -361,7 +361,7 @@ class ExperienceMemory:
             "ON CONFLICT(server_id,feature) DO UPDATE SET status=excluded.status,"
             "details=excluded.details,checked_at=excluded.checked_at",
             (str(server_id), str(feature), str(status),
-             json.dumps(details, ensure_ascii=False, separators=(",", ":"))[:4000], int(time.time())))
+             json.dumps(details, ensure_ascii=False, separators=(",", ":"))[:32000], int(time.time())))
         self.db.commit()
 
     def server_feature_statuses(self, server_id):
