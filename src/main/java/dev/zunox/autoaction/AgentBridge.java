@@ -9,8 +9,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import java.io.BufferedReader;\nimport java.io.InputStreamReader;
+import java.io.BufferedWriter;\nimport java.io.OutputStreamWriter;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
