@@ -1,0 +1,243 @@
+package dev.zunox.autoaction;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * Local-only bridge for a separately running AI agent.
+ * It binds exclusively to loopback and accepts a small, allow-listed action set.
+ */
+public final class AgentBridge {
+    public static final int PORT = 38761;
+    private static final int MAX_LINE_LENGTH = 8192;
+    private static final Path TOKEN_FILE = FabricLoader.getInstance().getConfigDir()
+            .resolve("autoaction-agent.token");
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak");
+    private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
+
+    private static volatile boolean running;
+    private static volatile String token;
+    private static volatile JsonObject latestState = new JsonObject();
+    private static Thread serverThread;
+    private static Set<String> activeKeys = Set.of();
+    private static int activeTicks;
+
+    private AgentBridge() {}
+
+    public static synchronized void start() {
+        if (serverThread != null) return;
+        try {
+            token = loadOrCreateToken();
+        } catch (IOException exception) {
+            System.err.println("[AutoAction] Agent token could not be prepared: " + exception.getMessage());
+            return;
+        }
+        running = true;
+        serverThread = new Thread(AgentBridge::serve, "AutoAction-AgentBridge");
+        serverThread.setDaemon(true);
+        serverThread.start();
+    }
+
+    public static synchronized void stop() {
+        running = false;
+        if (serverThread != null) {
+            serverThread.interrupt();
+            serverThread = null;
+        }
+        COMMANDS.clear();
+        activeKeys = Set.of();
+        activeTicks = 0;
+    }
+
+    public static void tick(Minecraft client) {
+        if (client.player == null || client.level == null) {
+            release(client);
+            latestState = new JsonObject();
+            return;
+        }
+
+        JsonObject state = new JsonObject();
+        Vec3 position = client.player.position();
+        state.addProperty("inWorld", true);
+        state.addProperty("x", position.x);
+        state.addProperty("y", position.y);
+        state.addProperty("z", position.z);
+        state.addProperty("yaw", client.player.getYRot());
+        state.addProperty("pitch", client.player.getXRot());
+        state.addProperty("health", client.player.getHealth());
+        state.addProperty("onGround", client.player.onGround());
+        state.addProperty("dimension", client.level.dimension().location().toString());
+        latestState = state;
+
+        if (!AutoActionModules.enabled("ai_agent") || client.gui.screen() != null) {
+            COMMANDS.clear();
+            activeKeys = Set.of();
+            activeTicks = 0;
+            release(client);
+            return;
+        }
+
+        AgentCommand command;
+        while ((command = COMMANDS.poll()) != null) {
+            activeKeys = command.keys();
+            activeTicks = command.ticks();
+        }
+
+        if (activeTicks > 0) {
+            apply(client, activeKeys);
+            activeTicks--;
+        } else {
+            activeKeys = Set.of();
+            release(client);
+        }
+    }
+
+    private static void apply(Minecraft client, Set<String> keys) {
+        client.options.keyUp.setDown(keys.contains("forward"));
+        client.options.keyDown.setDown(keys.contains("back"));
+        client.options.keyLeft.setDown(keys.contains("left"));
+        client.options.keyRight.setDown(keys.contains("right"));
+        client.options.keyJump.setDown(keys.contains("jump"));
+        client.options.keyShift.setDown(keys.contains("sneak"));
+    }
+
+    private static void release(Minecraft client) {
+        client.options.keyUp.setDown(false);
+        client.options.keyDown.setDown(false);
+        client.options.keyLeft.setDown(false);
+        client.options.keyRight.setDown(false);
+        client.options.keyJump.setDown(false);
+        client.options.keyShift.setDown(false);
+    }
+
+    private static void serve() {
+        try (ServerSocket server = new ServerSocket(PORT, 16, InetAddress.getLoopbackAddress())) {
+            server.setSoTimeout(1000);
+            while (running) {
+                try (Socket socket = server.accept()) {
+                    socket.setSoTimeout(2000);
+                    handle(socket);
+                } catch (java.net.SocketTimeoutException ignored) {
+                    // Re-check running so the bridge can shut down cleanly.
+                } catch (IOException exception) {
+                    if (running) System.err.println("[AutoAction] Agent bridge client error: " + exception.getMessage());
+                }
+            }
+        } catch (IOException exception) {
+            if (running) System.err.println("[AutoAction] Agent bridge could not bind localhost:" + PORT
+                    + ": " + exception.getMessage());
+        } finally {
+            running = false;
+        }
+    }
+
+    private static void handle(Socket socket) throws IOException {
+        try (BufferedReader reader = socket.getInputStream().transferToReader();
+             BufferedWriter writer = socket.getOutputStream().transferToWriter()) {
+            String line = reader.readLine();
+            if (line == null || line.length() > MAX_LINE_LENGTH) return;
+            JsonObject request;
+            try {
+                request = JsonParser.parseString(line).getAsJsonObject();
+            } catch (RuntimeException exception) {
+                write(writer, error("invalid_json"));
+                return;
+            }
+
+            String supplied = request.has("token") ? request.get("token").getAsString() : "";
+            if (!constantTimeEquals(token, supplied)) {
+                write(writer, error("unauthorized"));
+                return;
+            }
+
+            String type = request.has("type") ? request.get("type").getAsString() : "";
+            if ("observe".equals(type)) {
+                JsonObject response = new JsonObject();
+                response.addProperty("ok", true);
+                response.add("state", latestState.deepCopy());
+                write(writer, response);
+                return;
+            }
+            if ("action".equals(type)) {
+                if (!AutoActionModules.enabled("ai_agent")) {
+                    write(writer, error("agent_module_disabled"));
+                    return;
+                }
+                Set<String> keys = new HashSet<>();
+                if (request.has("keys") && request.get("keys").isJsonArray()) {
+                    JsonArray array = request.getAsJsonArray("keys");
+                    for (int i = 0; i < Math.min(array.size(), 6); i++) {
+                        String key = array.get(i).getAsString();
+                        if (ALLOWED_KEYS.contains(key)) keys.add(key);
+                    }
+                }
+                int ticks = request.has("ticks") ? request.get("ticks").getAsInt() : 1;
+                ticks = Math.max(1, Math.min(10, ticks));
+                COMMANDS.offer(new AgentCommand(Set.copyOf(keys), ticks));
+                JsonObject response = new JsonObject();
+                response.addProperty("ok", true);
+                response.addProperty("queued", true);
+                write(writer, response);
+                return;
+            }
+            write(writer, error("unknown_type"));
+        }
+    }
+
+    private static JsonObject error(String message) {
+        JsonObject response = new JsonObject();
+        response.addProperty("ok", false);
+        response.addProperty("error", message);
+        return response;
+    }
+
+    private static void write(BufferedWriter writer, JsonObject value) throws IOException {
+        writer.write(GSON.toJson(value));
+        writer.newLine();
+        writer.flush();
+    }
+
+    private static boolean constantTimeEquals(String expected, String supplied) {
+        if (expected == null || supplied == null) return false;
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                supplied.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String loadOrCreateToken() throws IOException {
+        Files.createDirectories(TOKEN_FILE.getParent());
+        if (Files.exists(TOKEN_FILE)) {
+            String existing = Files.readString(TOKEN_FILE, StandardCharsets.UTF_8).trim();
+            if (!existing.isEmpty()) return existing;
+        }
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        String created = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        Files.writeString(TOKEN_FILE, created, StandardCharsets.UTF_8);
+        return created;
+    }
+
+    private record AgentCommand(Set<String> keys, int ticks) {}
+}
