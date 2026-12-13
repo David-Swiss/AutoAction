@@ -16,7 +16,7 @@ public final class AutoTotemController {
     private AutoTotemController() {}
 
     public static void tick(Minecraft client) {
-        if (client.player == null || client.level == null || client.gui.screen() != null
+        if (client.player == null || client.level == null || (client.gui.screen() != null && !(client.gui.screen() instanceof AutoActionScreen))
                 || !AutoActionModules.enabled("auto_totem") || client.gameMode == null) {
             cooldown = 0;
             return;
