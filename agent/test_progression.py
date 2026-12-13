@@ -41,7 +41,7 @@ class ProgressionPlannerTests(unittest.TestCase):
         plan = plan_progression(state)
         self.assertEqual(plan["stage"], "nether_resources")
         missing = {entry["id"]: entry["missing"] for entry in plan["missing"]}
-        self.assertEqual(missing["minecraft:blaze_rod"], 4)
+        self.assertEqual(missing["minecraft:blaze_powder"], 8)
         self.assertEqual(missing["minecraft:ender_pearl"], 7)
 
     def test_stronghold_stage_requires_twelve_eyes(self):
