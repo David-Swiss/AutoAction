@@ -158,6 +158,8 @@ public final class AgentBridge {
                         block.addProperty("air", blockState.isAir());
                         block.addProperty("fluid", !blockState.getFluidState().isEmpty());
                         block.addProperty("solid", !blockState.getCollisionShape(client.level, observedPos).isEmpty());
+                        block.addProperty("hardness", blockState.getDestroySpeed(client.level, observedPos));
+                        block.addProperty("requiresCorrectTool", blockState.requiresCorrectToolForDrops());
                         block.addProperty("hazard", blockState.is(net.minecraft.world.level.block.Blocks.LAVA)
                                 || blockState.is(net.minecraft.world.level.block.Blocks.FIRE)
                                 || blockState.is(net.minecraft.world.level.block.Blocks.SOUL_FIRE)
