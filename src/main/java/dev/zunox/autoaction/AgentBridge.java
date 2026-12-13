@@ -43,7 +43,7 @@ public final class AgentBridge {
     private static final Path TOKEN_FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("autoaction-agent.token");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak");
+    private static final Set<String> ALLOWED_KEYS = Set.of("forward", "back", "left", "right", "jump", "sneak", "sprint", "use");
     private static final ConcurrentLinkedQueue<AgentCommand> COMMANDS = new ConcurrentLinkedQueue<>();
 
     private static volatile boolean running;
@@ -192,6 +192,14 @@ public final class AgentBridge {
         state.add("nearbyPlayers", nearbyPlayers);
         state.addProperty("playerNearby", playerNearby);
         state.addProperty("onGround", client.player.onGround());
+        state.addProperty("fallDistance", client.player.fallDistance);
+        state.addProperty("fallFlying", client.player.isFallFlying());
+        state.addProperty("passenger", client.player.isPassenger());
+        state.addProperty("vehicle", client.player.getVehicle() == null ? "minecraft:none"
+                : BuiltInRegistries.ENTITY_TYPE.getKey(client.player.getVehicle().getType()).toString());
+        state.addProperty("velocityX", client.player.getDeltaMovement().x);
+        state.addProperty("velocityY", client.player.getDeltaMovement().y);
+        state.addProperty("velocityZ", client.player.getDeltaMovement().z);
         state.addProperty("onFire", client.player.isOnFire());
         state.addProperty("inWater", client.player.isInWater());
         state.addProperty("airSupply", client.player.getAirSupply());
@@ -261,6 +269,8 @@ public final class AgentBridge {
         client.options.keyRight.setDown(keys.contains("right"));
         client.options.keyJump.setDown(keys.contains("jump"));
         client.options.keyShift.setDown(keys.contains("sneak"));
+        client.options.keySprint.setDown(keys.contains("sprint"));
+        client.options.keyUse.setDown(keys.contains("use"));
     }
 
     private static void release(Minecraft client) {
@@ -270,6 +280,8 @@ public final class AgentBridge {
         client.options.keyRight.setDown(false);
         client.options.keyJump.setDown(false);
         client.options.keyShift.setDown(false);
+        client.options.keySprint.setDown(false);
+        client.options.keyUse.setDown(false);
     }
 
     private static void serve() {
