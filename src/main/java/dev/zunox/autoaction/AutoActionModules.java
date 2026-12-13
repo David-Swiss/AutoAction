@@ -43,6 +43,7 @@ public final class AutoActionModules {
     public static void tick(Minecraft client) {
         HazardScanner.tick(client);
         BasicActionController.tick(client);
+        AutoFishingController.tick(client);
     }
     static void restore(Map<String, Boolean> values) {
         values.forEach((id, enabled) -> {
