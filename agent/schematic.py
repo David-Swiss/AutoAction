@@ -120,7 +120,11 @@ def load_schematic(path: str | Path) -> dict:
     if not raw or len(raw) > MAX_FILE_BYTES:
         raise SchematicError("Datei ist leer oder überschreitet 64 MiB")
     try:
-        data = gzip.decompress(raw) if raw[:2] == b"\\x1f\\x8b" else raw
+        if raw[:2] == bytes((0x1f, 0x8b)):
+            with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                data = stream.read(MAX_FILE_BYTES + 1)
+        else:
+            data = raw
     except (OSError, EOFError) as exc:
         raise SchematicError("GZIP-Datei ist beschädigt") from exc
     if len(data) > MAX_FILE_BYTES:
