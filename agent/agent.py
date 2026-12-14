@@ -591,6 +591,36 @@ def position_of(state):
         return None
 
 
+
+def aggregate_inventory(inventory):
+    """Aggregate observed inventory stacks by registry item ID."""
+    if not isinstance(inventory, list):
+        return {}
+    totals = {}
+    for stack in inventory:
+        if not isinstance(stack, dict):
+            continue
+        item_id, count = stack.get("id"), stack.get("count")
+        if not isinstance(item_id, str) or not item_id or isinstance(count, bool):
+            continue
+        try:
+            count = int(count)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if count <= 0 or count > 100_000:
+            continue
+        totals[item_id] = min(100_000, totals.get(item_id, 0) + count)
+    return totals
+
+def challenge_plan_signature(plan):
+    """Compact signature to log only meaningful challenge-plan changes."""
+    return (
+        plan.get("farm"),
+        tuple((row.get("item"), row.get("required"), row.get("available"), row.get("missing"))
+              for row in plan.get("required_materials", {}).get("materials", [])),
+        plan.get("balance_progress", {}).get("progress_percent")
+        if isinstance(plan.get("balance_progress"), dict) else None,
+    )
 def main():
     parser = argparse.ArgumentParser(description="AutoAction local AI agent")
     parser.add_argument("--token-file", required=True)
