@@ -117,10 +117,26 @@ class AgentDecisionTests(unittest.TestCase):
 
     def test_sell_menu_plan_uses_middle_chest_slots_and_keeps_tools(self):
         slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
-        slots[27]["item"] = "minecraft:cobblestone"
+        slots[27]["item"] = "minecraft:melon"
         slots[28]["item"] = "minecraft:diamond_pickaxe"
+        slots[29]["item"] = "minecraft:cobblestone"
         state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
         self.assertEqual(sell_menu_transfer_plan(state), [(27, 11)])
+
+    def test_sell_menu_never_sells_unapproved_building_blocks(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:cobblestone"
+        slots[28]["item"] = "minecraft:oak_planks"
+        state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        self.assertEqual(sell_menu_transfer_plan(state), [])
+
+    def test_sell_menu_allows_explicit_item_allowlist_only(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:diamond"
+        state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        self.assertEqual(sell_menu_transfer_plan(state, {"minecraft:diamond"}), [(27, 11)])
+        with self.assertRaises(ValueError):
+            sell_menu_transfer_plan(state, {"diamond"})
 
     def test_sell_menu_plan_rejects_non_sell_chest_and_closed_menus(self):
         self.assertEqual(sell_menu_transfer_plan({"menu": {"open": False}}), [])
