@@ -24,7 +24,7 @@ def parse_price(value):
     if not isinstance(value, str):
         return None
     cleaned = value.strip().replace("_", "")
-    if re.search(r"(?<!\\w)-\\s*\\d", cleaned):
+    if re.search(r"(?<!\w)-\s*\d", cleaned):
         return None
     match = _CURRENCY_RE.search(cleaned)
     if not match:
