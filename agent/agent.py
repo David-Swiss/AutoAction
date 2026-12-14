@@ -91,12 +91,11 @@ def is_sell_menu(state):
 
 
 DEFAULT_SELLABLE_ITEMS = {
-    "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:copper_ingot",
+    # Farm outputs only. Ores/ingots, food reserves, tools and building materials
+    # require an explicit per-run allowlist and are never sold by default.
     "minecraft:pumpkin", "minecraft:melon", "minecraft:melon_slice",
-    "minecraft:sugar_cane", "minecraft:wheat", "minecraft:carrot",
-    "minecraft:potato", "minecraft:beetroot", "minecraft:cactus",
-    "minecraft:bamboo", "minecraft:kelp", "minecraft:dried_kelp",
-    "minecraft:string", "minecraft:gunpowder",
+    "minecraft:sugar_cane", "minecraft:cactus", "minecraft:bamboo",
+    "minecraft:kelp", "minecraft:dried_kelp",
 }
 
 
