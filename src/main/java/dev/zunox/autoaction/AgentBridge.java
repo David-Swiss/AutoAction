@@ -50,6 +50,7 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
     private static volatile String latestBalanceMessage = "";
+    private static volatile String lastServerId = "";
     private static volatile String latestSkillStatus = "Warte auf Skill-Tree-Agent";
     private static volatile String latestEconomyStatus = "Wirtschaft noch nicht geprüft";
     private static volatile JsonObject latestAgentStatus = new JsonObject();
@@ -278,6 +279,14 @@ public final class AgentBridge {
         String serverId = serverData == null ? "singleplayer" : serverData.ip.toLowerCase();
         if (serverData == null && client.getSingleplayerServer() != null) {
             serverId = "singleplayer:" + client.getSingleplayerServer().getWorldData().getLevelName();
+        }
+        // Do not leak the previous world's balance or agent status into a newly joined server.
+        if (!serverId.equals(lastServerId)) {
+            lastServerId = serverId;
+            latestBalanceMessage = "";
+            latestSkillStatus = "Warte auf Skill-Tree-Agent";
+            latestEconomyStatus = "Wirtschaft noch nicht geprüft";
+            latestAgentStatus = new JsonObject();
         }
         state.addProperty("serverId", serverId);
         state.addProperty("balanceMessage", latestBalanceMessage);
