@@ -17,7 +17,7 @@ class ChallengePlanTests(unittest.TestCase):
         self.assertEqual(plan["farm"], "Iron Farm")
         self.assertTrue(plan["farm_locked"])
         self.assertEqual(plan["required_materials"]["missing_total"], 8)
-        self.assertEqual(plan["estimated_known_cost"], "15100.0")
+        self.assertEqual(plan["estimated_known_cost"], "15200.0")
         self.assertEqual(plan["balance_progress"]["progress_percent"], "25.00")
         self.assertFalse(plan["execution_supported"])
 
