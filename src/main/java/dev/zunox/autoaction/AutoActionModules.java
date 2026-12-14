@@ -41,7 +41,8 @@ public final class AutoActionModules {
     private AutoActionModules() {}
     private static void register(String id, String name, String description, Category category) {
         MODULES.put(id, new Module(id, name, description, category));
-        ENABLED.put(id, false);
+        // The AI Agent starts enabled on a fresh install; every other module stays opt-in.
+        ENABLED.put(id, "ai_agent".equals(id));
     }
     public static Map<String, Module> all() { return Map.copyOf(MODULES); }
     public static boolean enabled(String id) { return ENABLED.getOrDefault(id, false); }
@@ -51,8 +52,13 @@ public final class AutoActionModules {
     }
     public static void setEnabled(String id, boolean enabled) {
         if (!implemented(id)) return;
+        boolean previous = ENABLED.getOrDefault(id, false);
         ENABLED.put(id, enabled);
         AutoActionConfig.save();
+        if ("ai_agent".equals(id) && previous != enabled) {
+            if (enabled) AgentProcessManager.start();
+            else AgentProcessManager.stop();
+        }
     }
     public static void toggle(String id) { setEnabled(id, !enabled(id)); }
     public static void tick(Minecraft client) {
