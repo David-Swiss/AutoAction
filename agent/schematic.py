@@ -6,6 +6,7 @@ No Minecraft/server actions are performed by this module.
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import struct
 from collections import Counter
