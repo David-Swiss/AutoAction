@@ -14,11 +14,28 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 
 Die Agent-Bridge lauscht ausschließlich auf 127.0.0.1:38761 und verlangt das lokale Token aus der AutoAction-Konfiguration.
 
+## 1B Challenge – Economy Planner (erste Ausbaustufe)
+
+Das Modul `economy.py` kann sichtbare Preise normalisieren, Kauf-/Verkaufskandidaten anhand von Menge und optionalen Gebühren vergleichen und den Fortschritt zu 1.000.000.000 Coins berechnen. Es gibt nur nachvollziehbare Schätzungen aus ausdrücklich übergebenen Beobachtungen zurück. Es sendet keine Befehle und führt keine Käufe oder Verkäufe aus.
+
+Beispiel aus dem Agent-Verzeichnis:
+
+```python
+from economy import challenge_progress, rank_trades
+
+print(challenge_progress("$250M"))
+print(rank_trades([
+    {"item": "minecraft:iron_ingot", "buy_price": "$100", "sell_price": "$135", "quantity": 64, "fee_percent": 5},
+]))
+```
+
+Die Ausgabe markiert, ob ein Trade nach den eingegebenen Zahlen profitabel wäre. Das ist noch keine Live-Marktanalyse: Die bestehende Economy-Bridge muss sichtbare AH-/Shop-Listings erst strukturiert in diesen Planer einspeisen. Serverregeln und menschliche Bestätigung bleiben maßgeblich.
+
 ## Economy Assistant
 
 Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
 
-Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Preisformate werden noch nicht zuverlässig normalisiert und nicht serverübergreifend verglichen; daher gibt es noch keinen echten Profitvergleich. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
+Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Die Listings werden derzeit noch nicht automatisch in den 1B-Planer eingespeist. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
 
 ## AutoSell
 
@@ -59,8 +76,7 @@ python -m unittest discover -v
 
 ## Bekannte Grenzen
 
-Der Agent kann Minecraft noch nicht autonom vom Start bis zum Ende durchspielen. Es fehlen insbesondere GUI-Crafting/Smelting, vollständige Inventarverwaltung, Wiederbepflanzung, Lagerlogik, Fernnavigation, sichere Nether-/Stronghold-/End-Reisen, Elytra-/Boot-Steuerung und ein echter Economy-Profitplaner mit Preis-/Lore-Auswertung. Serverbefehle und Menüs unterscheiden sich je nach Plugin. Ein CI-Build ersetzt keine In-Game-Tests.
-
+Der Agent kann Minecraft noch nicht autonom vom Start bis zum Ende durchspielen. Es fehlen insbesondere GUI-Crafting/Smelting, vollständige Inventarverwaltung, Wiederbepflanzung, Lagerlogik, Fernnavigation, sichere Nether-/Stronghold-/End-Reisen, Elytra-/Boot-Steuerung und eine Live-Verbindung zwischen beobachteten Marktangeboten und dem 1B-Planer. Serverbefehle und Menüs unterscheiden sich je nach Plugin. Ein CI-Build ersetzt keine In-Game-Tests.
 
 ## Schematic-Inspektor (Sponge .schem v2/v3)
 
