@@ -1,9 +1,13 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import agent as agent_module
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text, aggregate_inventory, challenge_plan_signature, market_prices_from_snapshot)
+                   container_click_payload, sell_menu_transfer_plan, execute_sell_menu,
+                   classify_economy_message, mob_combat_decision, extract_price_text,
+                   aggregate_inventory, challenge_plan_signature, market_prices_from_snapshot)
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -122,6 +126,22 @@ class AgentDecisionTests(unittest.TestCase):
         slots[29]["item"] = "minecraft:cobblestone"
         state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
         self.assertEqual(sell_menu_transfer_plan(state), [(27, 11)])
+
+    def test_auto_sell_aborts_if_source_item_changes_after_plan(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:melon"
+        initial = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        changed_slots = [dict(slot) for slot in slots]
+        changed_slots[27]["item"] = "minecraft:diamond"
+        changed = {"menu": {"open": True, "containerId": 9, "title": "Sell Items",
+                            "slots": changed_slots}}
+        with patch.object(agent_module, "request_bridge",
+                          return_value={"ok": True, "state": changed}), \
+             patch.object(agent_module, "click_container_slot") as click, \
+             patch.object(agent_module.time, "sleep"):
+            result = execute_sell_menu("token", initial)
+        self.assertEqual(result["error"], "source_item_changed")
+        click.assert_not_called()
 
     def test_sell_menu_never_sells_unapproved_building_blocks(self):
         slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
