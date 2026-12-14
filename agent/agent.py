@@ -152,6 +152,11 @@ def execute_sell_menu(token, state, delay=0.3):
     if not menu.get("open") or not plan:
         return {"ok": False, "moved": 0, "error": "no_supported_sell_menu_or_items"}
     moved = 0
+    # Bind every planned source slot to the exact item observed when the plan was made.
+    # A changing inventory must never turn a safe farm-product plan into an unsafe transfer.
+    initial_slots = menu.get("slots", [])
+    planned_items = {source: initial_slots[source].get("item", "minecraft:air")
+                     for source, _ in plan if source < len(initial_slots)}
     for source, target in plan:
         fresh = request_bridge(token, {"type": "observe"})
         current = fresh.get("state", {})
@@ -161,7 +166,12 @@ def execute_sell_menu(token, state, delay=0.3):
         current_slots = current_menu.get("slots", [])
         if source >= len(current_slots) or target >= len(current_slots):
             return {"ok": False, "moved": moved, "error": "menu_slots_changed"}
-        expected_item = current_slots[source].get("item", "minecraft:air")
+        expected_item = planned_items.get(source)
+        current_item = current_slots[source].get("item", "minecraft:air")
+        if expected_item not in DEFAULT_SELLABLE_ITEMS:
+            return {"ok": False, "moved": moved, "error": "planned_item_not_allowlisted"}
+        if current_item != expected_item:
+            return {"ok": False, "moved": moved, "error": "source_item_changed"}
         if not expected_item or expected_item == "minecraft:air":
             continue
         for slot in (source, target):
