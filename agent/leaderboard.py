@@ -6,8 +6,8 @@ its text contains an explicit rank and a parseable balance.
 import re
 from economy import parse_price
 
-_RANK = re.compile(r"(?i)(?:#|rank\\s*:?\\s*|platz\\s*:?\\s*|position\\s*:?\\s*)(\\d{1,4})")
-_BALANCE = re.compile(r"(?i)(?:[$€£]\\s*\\d[\\d.,]*\\s*[kmb]?|\\d[\\d.,]*\\s*[kmb]\\s*(?:coins?)?|\\d[\\d.,]*\\s*coins?)")
+_RANK = re.compile(r"(?i)(?:#|rank\s*:?\s*|platz\s*:?\s*|position\s*:?\s*)(\d{1,4})")
+_BALANCE = re.compile(r"(?i)(?:[$€£]\s*\d[\d.,]*\s*[kmb]?|\d[\d.,]*\s*[kmb]\s*(?:coins?)?|\d[\d.,]*\s*coins?)")
 
 
 def parse_leaderboard_rows(items):
@@ -34,9 +34,9 @@ def parse_leaderboard_rows(items):
         balance_text = next((match.group(0) for part in text_parts
                              for match in [_BALANCE.search(part)] if match), None)
         balance = parse_price(balance_text) if balance_text else None
-        # Keep only a clearly named entry with a real, visible balance.
-        player = re.sub(r"(?i)^(?:#?\\d+\\s*[-:.)]?\\s*)", "", name).strip()
-        player = player[:64]
+        player = re.sub(
+            r"(?i)^(?:(?:rank|platz|position)\s*:?\s*)?#?\d+\s*[-:.)]?\s*", "", name
+        ).strip()[:64]
         if not player or balance is None or rank in seen:
             continue
         seen.add(rank)
@@ -47,11 +47,11 @@ def parse_leaderboard_rows(items):
 
 def leaderboard_summary(items):
     rows = parse_leaderboard_rows(items)
+    ranks = {row["rank"] for row in rows}
     return {
         "visible_ranked_entries": len(rows),
-        "highest_visible_rank": max((row["rank"] for row in rows), default=None),
-        "top_1000_complete": len({row["rank"] for row in rows}) >= 1000
-            and all(any(row["rank"] == rank for row in rows) for rank in range(1, 1001)),
+        "highest_visible_rank": max(ranks, default=None),
+        "top_1000_complete": len(ranks) == 1000 and ranks == set(range(1, 1001)),
         "entries": rows,
         "source": "visible_menu_items_only",
     }
