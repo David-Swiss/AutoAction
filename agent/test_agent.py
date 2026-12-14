@@ -132,9 +132,9 @@ class AgentDecisionTests(unittest.TestCase):
 
     def test_sell_menu_allows_explicit_item_allowlist_only(self):
         slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
-        slots[27]["item"] = "minecraft:diamond"
+        slots[27]["item"] = "minecraft:cobblestone"
         state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
-        self.assertEqual(sell_menu_transfer_plan(state, {"minecraft:diamond"}), [(27, 11)])
+        self.assertEqual(sell_menu_transfer_plan(state, {"minecraft:cobblestone"}), [(27, 11)])
         with self.assertRaises(ValueError):
             sell_menu_transfer_plan(state, {"diamond"})
 
