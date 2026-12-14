@@ -52,7 +52,7 @@ def _clean_counts(values: Any, label: str) -> dict[str, int]:
 def build_challenge_plan(farm_name: str, schematic: dict,
                          inventory: dict[str, int] | None = None,
                          market_prices: dict[str, Any] | None = None,
-                         balance: Any = None) -> dict:
+                         balance: Any = None, target_balance: Any = "1B") -> dict:
     """Plan materials and visible-price estimates for the exact user-selected farm."""
     farm = _clean_name(farm_name, "Farmname")
     if not isinstance(schematic, dict) or not isinstance(schematic.get("materials"), dict):
@@ -86,7 +86,7 @@ def build_challenge_plan(farm_name: str, schematic: dict,
         "missing_materials": [r for r in materials["materials"] if r["missing"] > 0],
         "market_estimates": estimates, "estimated_known_cost": str(total),
         "unknown_price_items": unknown, "cost_estimate_complete": not unknown,
-        "balance_progress": challenge_progress(balance) if balance is not None else None,
+        "balance_progress": challenge_progress(balance, target_balance) if balance is not None else None,
         "next_steps": [
             "Fehlende Materialien und Mengen prüfen",
             "Unbekannte Preise manuell ergänzen",
@@ -203,13 +203,15 @@ def main(argv=None) -> int:
     parser.add_argument("--inventory", help="JSON-Datei mit Item-IDs und Mengen")
     parser.add_argument("--prices", help="JSON-Datei mit sichtbaren Stückpreisen")
     parser.add_argument("--balance", help="Beobachtetes Guthaben, z. B. 250M")
+    parser.add_argument("--target-balance", default="1B", help="Zielguthaben, z. B. 10B")
     args = parser.parse_args(argv)
     try:
         from schematic import load_schematic
         inventory = json.loads(Path(args.inventory).read_text(encoding="utf-8")) if args.inventory else {}
         prices = json.loads(Path(args.prices).read_text(encoding="utf-8")) if args.prices else {}
         schematic = load_schematic(args.schematic)
-        plan = build_challenge_plan(args.farm, schematic, inventory, prices, args.balance)
+        plan = build_challenge_plan(args.farm, schematic, inventory, prices, args.balance,
+                                    target_balance=args.target_balance)
         print(json.dumps(plan, indent=2, ensure_ascii=False))
         return 0
     except (OSError, json.JSONDecodeError, ChallengePlanError, ValueError) as exc:
