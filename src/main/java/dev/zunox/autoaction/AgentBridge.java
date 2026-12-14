@@ -309,12 +309,14 @@ public final class AgentBridge {
 
         String chatCommand;
         while ((chatCommand = CHAT_COMMANDS.poll()) != null) {
-            if (AutoActionModules.enabled("ai_agent") && client.player.connection != null) client.player.connection.sendCommand(chatCommand);
+            if (AutoActionModules.enabled("ai_agent") && AutoActionModules.enabled("economy_assistant")
+                    && client.player.connection != null) client.player.connection.sendCommand(chatCommand);
         }
 
         Integer closeContainerId;
         while ((closeContainerId = GUI_CLOSES.poll()) != null) {
-            if (AutoActionModules.enabled("ai_agent") && client.player.containerMenu != client.player.inventoryMenu
+            if (AutoActionModules.enabled("ai_agent") && AutoActionModules.enabled("auto_sell")
+                    && client.player.containerMenu != client.player.inventoryMenu
                     && client.player.containerMenu.containerId == closeContainerId) {
                 client.player.closeContainer();
             }
@@ -322,7 +324,8 @@ public final class AgentBridge {
 
         GuiClick guiClick;
         while ((guiClick = GUI_CLICKS.poll()) != null) {
-            if (AutoActionModules.enabled("ai_agent") && client.gui.screen() != null
+            if (AutoActionModules.enabled("ai_agent") && AutoActionModules.enabled("auto_sell")
+                    && client.gui.screen() != null
                     && client.player.containerMenu != client.player.inventoryMenu
                     && client.player.containerMenu.containerId == guiClick.containerId()
                     && guiClick.slot() < client.player.containerMenu.slots.size()
@@ -358,11 +361,20 @@ public final class AgentBridge {
         }
 
         if (activeTicks > 0) {
-            if (activeYaw != null && activePitch != null) {
+            Set<String> allowedKeys = new HashSet<>(activeKeys);
+            if (!AutoActionModules.enabled("auto_walk")) {
+                allowedKeys.removeAll(Set.of("forward", "back", "left", "right", "jump", "sprint", "sneak"));
+            }
+            if (!AutoActionModules.enabled("mob_combat")) {
+                allowedKeys.removeAll(Set.of("attack", "use"));
+            }
+            boolean hasMovement = allowedKeys.stream().anyMatch(key ->
+                    Set.of("forward", "back", "left", "right", "jump", "sprint").contains(key));
+            if (hasMovement && activeYaw != null && activePitch != null) {
                 client.player.setYRot(activeYaw);
                 client.player.setXRot(activePitch);
             }
-            apply(client, activeKeys);
+            apply(client, allowedKeys);
             activeTicks--;
         } else {
             activeKeys = Set.of();
@@ -465,6 +477,7 @@ public final class AgentBridge {
             }
             if ("server_command".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
+                if (!AutoActionModules.enabled("economy_assistant")) { write(writer, error("economy_assistant_disabled")); return; }
                 String command = request.has("command") ? request.get("command").getAsString().toLowerCase() : "";
                 if (!Set.of("bal", "ah", "shop", "baltop").contains(command)) {
                     write(writer, error("command_not_allowlisted")); return;
@@ -474,11 +487,16 @@ public final class AgentBridge {
             }
             if ("check_balance".equals(type)) {
                 if (!AutoActionModules.enabled("ai_agent")) { write(writer, error("agent_module_disabled")); return; }
+                if (!AutoActionModules.enabled("economy_assistant")) { write(writer, error("economy_assistant_disabled")); return; }
                 latestBalanceMessage = "";
                 CHAT_COMMANDS.offer("bal");
                 JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
+                if (!AutoActionModules.enabled("auto_sell")) {
+                    write(writer, error("auto_sell_disabled"));
+                    return;
+                }
                 if (!AutoActionModules.enabled("ai_agent")) {
                     write(writer, error("agent_module_disabled"));
                     return;
@@ -496,6 +514,10 @@ public final class AgentBridge {
                 return;
             }
             if ("click_slot".equals(type)) {
+                if (!AutoActionModules.enabled("auto_sell")) {
+                    write(writer, error("auto_sell_disabled"));
+                    return;
+                }
                 if (!AutoActionModules.enabled("ai_agent")) {
                     write(writer, error("agent_module_disabled"));
                     return;
@@ -527,10 +549,18 @@ public final class AgentBridge {
                         if (ALLOWED_KEYS.contains(key)) keys.add(key);
                     }
                 }
+                // Enforce each gameplay feature's toggle at the Java boundary, not only in Python.
+                keys.removeIf(key -> switch (key) {
+                    case "forward", "back", "left", "right", "jump", "sprint", "sneak" ->
+                            !AutoActionModules.enabled("auto_walk");
+                    case "attack", "use" -> !AutoActionModules.enabled("mob_combat");
+                    default -> true;
+                });
                 int ticks = request.has("ticks") ? request.get("ticks").getAsInt() : 1;
                 ticks = Math.max(1, Math.min(10, ticks));
-                Float yaw = request.has("yaw") ? request.get("yaw").getAsFloat() : null;
-                Float pitch = request.has("pitch") ? request.get("pitch").getAsFloat() : null;
+                Float yaw = keys.stream().anyMatch(key -> Set.of("forward", "back", "left", "right", "jump", "sprint").contains(key))
+                        && request.has("yaw") ? request.get("yaw").getAsFloat() : null;
+                Float pitch = yaw != null && request.has("pitch") ? request.get("pitch").getAsFloat() : null;
                 if ((yaw == null) != (pitch == null)
                         || (yaw != null && (!Float.isFinite(yaw) || !Float.isFinite(pitch)
                         || pitch < -90.0f || pitch > 90.0f))) {
