@@ -683,7 +683,9 @@ def main():
     parser.add_argument("--auto-sell", action="store_true", help="Auto-sell items when a chest-style sell menu is opened")
     parser.add_argument("--challenge-farm", help="Farm name fixed by the player for read-only 1B monitoring")
     parser.add_argument("--challenge-schematic", help="Sponge .schem v2/v3 file for the selected farm")
-    parser.add_argument("--challenge-db", default=None, help="SQLite file for the local 1B challenge journal")
+    parser.add_argument("--challenge-db", default=None, help="SQLite file for the local economy challenge journal")
+    parser.add_argument("--challenge-target", default="10B",
+                        help="Balance target for the selected farm challenge (default: 10B)")
     args = parser.parse_args()
     if bool(args.challenge_farm) != bool(args.challenge_schematic):
         parser.error("--challenge-farm and --challenge-schematic must be used together")
@@ -846,7 +848,8 @@ def main():
                 challenge_plan = build_challenge_plan(
                     args.challenge_farm, challenge_schematic, inventory,
                     market_prices=observed_prices,
-                    balance=observed_balance if parsed_balance is not None else None)
+                    balance=observed_balance if parsed_balance is not None else None,
+                    target_balance=args.challenge_target)
                 signature = challenge_plan_signature(challenge_plan)
                 if signature != challenge_last_signature:
                     missing = challenge_plan["missing_materials"]
