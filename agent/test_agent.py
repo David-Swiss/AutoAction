@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text, aggregate_inventory, challenge_plan_signature)
+                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text, aggregate_inventory, challenge_plan_signature, market_prices_from_snapshot)
 
 
 class AgentDecisionTests(unittest.TestCase):
@@ -32,6 +32,20 @@ class AgentDecisionTests(unittest.TestCase):
         self.assertEqual(extract_price_text(["", "Preis: $1,250"]), "$1,250")
         self.assertEqual(extract_price_text(["Kostet 250 Coins"]), "250 Coins")
         self.assertIsNone(extract_price_text(["Keine Preisangabe"]))
+
+    def test_market_snapshot_uses_only_visible_valid_prices_and_lowest_listing(self):
+        details = {"sampleItems": [
+            {"id": "minecraft:iron_ingot", "priceText": "$120"},
+            {"id": "minecraft:iron_ingot", "priceText": "$95"},
+            {"id": "minecraft:diamond", "priceText": None},
+            {"id": "minecraft:air", "priceText": "$1"},
+            {"id": "minecraft:gold_ingot", "priceText": "not a price"},
+        ]}
+        self.assertEqual(market_prices_from_snapshot(details), {
+            "minecraft:iron_ingot": 95,
+        })
+        self.assertEqual(market_prices_from_snapshot({"sampleItems": "bad"}), {})
+        self.assertEqual(market_prices_from_snapshot(None), {})
 
     def test_balance_message_detects_economy(self):
         self.assertEqual(classify_economy_message("Balance: $1,250.50"), "economy")
