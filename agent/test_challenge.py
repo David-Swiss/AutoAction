@@ -21,6 +21,13 @@ class ChallengePlanTests(unittest.TestCase):
         self.assertEqual(plan["balance_progress"]["progress_percent"], "25.00")
         self.assertFalse(plan["execution_supported"])
 
+    def test_challenge_can_track_ten_billion_target(self):
+        plan = build_challenge_plan("Iron Farm", self.schematic, {}, {}, "2B",
+                                    target_balance="10B")
+        self.assertEqual(plan["balance_progress"]["target"], "10000000000")
+        self.assertEqual(plan["balance_progress"]["remaining"], "8000000000")
+        self.assertEqual(plan["balance_progress"]["progress_percent"], "20.00")
+
     def test_unknown_prices_are_not_guessed(self):
         plan = build_challenge_plan("Melon Farm", self.schematic, {}, {}, "0")
         self.assertFalse(plan["cost_estimate_complete"])
