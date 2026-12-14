@@ -152,6 +152,8 @@ class ChallengeRunStore:
         kind = _clean_name(event_type, "Ereignistyp")
         if kind not in {"balance", "revenue", "cost", "note", "farm_output"}:
             raise ChallengePlanError("Nicht unterstützter Ereignistyp.")
+        if kind in {"balance", "revenue", "cost"} and amount is None:
+            raise ChallengePlanError("Für Guthaben, Einnahmen und Kosten ist ein Betrag erforderlich.")
         parsed = parse_price(amount) if amount is not None else None
         if amount is not None and parsed is None:
             raise ChallengePlanError("Ereignisbetrag ist ungültig.")
