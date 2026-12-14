@@ -21,7 +21,10 @@ def parse_price(value):
             return None
     if not isinstance(value, str):
         return None
-    match = _CURRENCY_RE.search(value.strip().replace("_", ""))
+    cleaned = value.strip().replace("_", "")
+    if cleaned.startswith("-"):
+        return None
+    match = _CURRENCY_RE.search(cleaned)
     if not match:
         return None
     token = match.group(1).strip().lower().replace(" ", "")
