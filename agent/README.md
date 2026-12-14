@@ -58,6 +58,15 @@ print(store.get_run(run_id))
 store.close()
 ```
 
+CLI-Aufruf direkt aus dem Repository:
+
+```bash
+python agent/challenge.py --farm "Iron Farm" --schematic "iron-farm.schem" \
+  --inventory "inventory.json" --prices "visible-prices.json" --balance "250M"
+```
+
+Beide JSON-Dateien enthalten einfache Zuordnungen von Minecraft-Item-IDs zu Mengen bzw. sichtbaren Stückpreisen. Ohne Inventar-/Preisdatei werden keine Werte erfunden.
+
 Das ist eine lokale Planungs- und Protokollierungsstufe, kein autonomer Handels- oder Baumechanismus. Marktpreise müssen aus klar erkennbaren Beobachtungen stammen; Käufe, Verkäufe und Bauaktionen werden nicht ausgelöst.
 
 ## Economy Assistant
