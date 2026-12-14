@@ -681,7 +681,7 @@ def main():
                         help="Print a deterministic recipe/material plan; does not execute crafting")
     parser.add_argument("--memory-file", default=None)
     parser.add_argument("--auto-sell", action="store_true", help="Auto-sell items when a chest-style sell menu is opened")
-    parser.add_argument("--challenge-farm", help="Farm name fixed by the player for read-only 1B monitoring")
+    parser.add_argument("--challenge-farm", help="Farm name fixed by the player for read-only balance/material monitoring")
     parser.add_argument("--challenge-schematic", help="Sponge .schem v2/v3 file for the selected farm")
     parser.add_argument("--challenge-db", default=None, help="SQLite file for the local economy challenge journal")
     parser.add_argument("--challenge-target", default="10B",
@@ -858,12 +858,17 @@ def main():
                     ) or "keine fehlenden Materialien erkannt"
                     progress = challenge_plan.get("balance_progress") or {}
                     percent = progress.get("progress_percent", "unbekannt")
-                    target_rate = target_rate_projection(
-                        observed_balance if parsed_balance is not None else "0", "10B", 7)
-                    print(f'[1B] {args.challenge_farm} | Fehlend: {missing_text} | 1B-Fortschritt: {percent}%')
+                    target_rate = (target_rate_projection(
+                        observed_balance, args.challenge_target, 7)
+                        if parsed_balance is not None else None)
+                    print(f'[Challenge {args.challenge_target}] {args.challenge_farm} | '
+                          f'Fehlend: {missing_text} | Fortschritt: {percent}%')
                     if target_rate:
-                        print(f'[10B/7T] Erforderlich: {target_rate["required_per_day"]} Coins/Tag '
+                        print(f'[{args.challenge_target}/7T] Erforderlich: '
+                              f'{target_rate["required_per_day"]} Coins/Tag '
                               f'({target_rate["required_per_hour"]}/h); keine Einnahmenprognose.')
+                    else:
+                        print('[Challenge] Kontostand nicht eindeutig lesbar; Zielrate bleibt offen.')
                     challenge_last_signature = signature
             economy_status = (f'Modus: {profile["mode"]} | AH: {feature_status.get("ah", "offen")} '
                               f'| Shop: {feature_status.get("shop", "offen")} '
