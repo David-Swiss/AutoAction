@@ -682,7 +682,7 @@ def main():
             state = observation.get("state", {})
             if isinstance(state, dict) and state.get("inWorld"):
                 memory.record_observation(state)
-            if (args.auto_sell or state.get("autoSellEnabled", False)) and is_sell_menu(state):
+            if state.get("autoSellEnabled", False) and is_sell_menu(state):
                 print("[AutoSell]", execute_sell_menu(token, state))
                 time.sleep(max(0.5, min(5.0, args.interval)))
                 continue
@@ -694,36 +694,41 @@ def main():
                 continue
 
             server_id = str(state.get("serverId") or state.get("dimension", "unknown"))
-            profile = memory.get_server_economy(server_id)
-            if profile is None:
-                now = time.monotonic()
-                if pending_balance_server != server_id:
-                    request_bridge(token, {"type": "check_balance"})
-                    pending_balance_server = server_id
-                    pending_balance_since = now
-                    pending_balance_previous_message = str(state.get("balanceMessage", ""))
-                    print(f"[Wirtschaft] Neuer Server erkannt ({server_id}); /bal wird geprüft.")
-                message = str(state.get("balanceMessage", ""))
-                mode = classify_economy_message(message) if message and message != pending_balance_previous_message else "unknown"
-                if mode == "unknown" and now - pending_balance_since < 12:
-                    time.sleep(1)
-                    continue
-                memory.save_server_economy(server_id, mode, message)
-                profile = {"mode": mode, "message": message}
-                print(f"[Wirtschaft] Modus für {server_id}: {mode} | Antwort: {message or 'keine eindeutige Antwort'}")
-                pending_balance_server = None
-            # Probe common read-only server economy interfaces once per server.
-            feature_status = memory.server_feature_statuses(server_id)
             economy_assistant_enabled = bool(state.get("economyAssistantEnabled", False))
-            for command in (("ah", "shop", "baltop") if economy_assistant_enabled else ()):
-                if command not in feature_status:
-                    result = inspect_economy_command(token, server_id, command, memory)
-                    feature_status[command] = result["status"]
-                    print(f"[Economy] /{command}: {result['status']} {result['details']}")
-            if profile["mode"] != "economy" and any(
-                    feature_status.get(command) == "available" for command in ("ah", "shop")):
-                memory.save_server_economy(server_id, "economy", profile["message"])
-                profile = {"mode": "economy", "message": profile["message"]}
+            if economy_assistant_enabled:
+                profile = memory.get_server_economy(server_id)
+                if profile is None:
+                    now = time.monotonic()
+                    if pending_balance_server != server_id:
+                        request_bridge(token, {"type": "check_balance"})
+                        pending_balance_server = server_id
+                        pending_balance_since = now
+                        pending_balance_previous_message = str(state.get("balanceMessage", ""))
+                        print(f"[Wirtschaft] Economy Assistant aktiv; /bal wird auf {server_id} geprüft.")
+                    message = str(state.get("balanceMessage", ""))
+                    mode = classify_economy_message(message) if message and message != pending_balance_previous_message else "unknown"
+                    if mode == "unknown" and now - pending_balance_since < 12:
+                        time.sleep(1)
+                        continue
+                    memory.save_server_economy(server_id, mode, message)
+                    profile = {"mode": mode, "message": message}
+                    print(f"[Wirtschaft] Modus für {server_id}: {mode} | Antwort: {message or 'keine eindeutige Antwort'}")
+                    pending_balance_server = None
+                feature_status = memory.server_feature_statuses(server_id)
+                for command in ("ah", "shop", "baltop"):
+                    if command not in feature_status:
+                        result = inspect_economy_command(token, server_id, command, memory)
+                        feature_status[command] = result["status"]
+                        print(f"[Economy] /{command}: {result['status']} {result['details']}")
+                if profile["mode"] != "economy" and any(
+                        feature_status.get(command) == "available" for command in ("ah", "shop")):
+                    memory.save_server_economy(server_id, "economy", profile["message"])
+                    profile = {"mode": "economy", "message": profile["message"]}
+            else:
+                # No balance or market commands are sent while the Economy Assistant is off.
+                profile = {"mode": "disabled", "message": ""}
+                feature_status = {}
+                pending_balance_server = None
 
             state["economyMode"] = profile["mode"]
             state["economyBalanceMessage"] = profile["message"]
