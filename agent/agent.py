@@ -706,14 +706,14 @@ def main():
             challenge_db = Path(args.challenge_db).expanduser() if args.challenge_db else token_path.with_name("autoaction-challenge.sqlite")
             challenge_store = ChallengeRunStore(challenge_db)
             challenge_run_id = challenge_store.start_or_resume_run(args.challenge_farm)
-            print(f"[1B] Monitor gestartet. Festgelegte Farm: {args.challenge_farm}")
-            print(f"[1B] Schematic: {args.challenge_schematic} | Journal: {challenge_db}")
-            print("[1B] Nur Beobachtung und Planung; keine Käufe, Verkäufe oder Bauaktionen.")
+            print(f"[Challenge {args.challenge_target}] Monitor gestartet. Festgelegte Farm: {args.challenge_farm}")
+            print(f"[Challenge] Schematic: {args.challenge_schematic} | Journal: {challenge_db}")
+            print("[Challenge] Nur Beobachtung und Planung; keine Käufe, Verkäufe oder Bauaktionen.")
         except (OSError, ValueError) as exc:
             memory.close()
             if challenge_store:
                 challenge_store.close()
-            raise SystemExit(f"1B-Challenge konnte nicht gestartet werden: {exc}")
+            raise SystemExit(f"Challenge konnte nicht gestartet werden: {exc}")
     if args.save_waypoint:
         name, x, y, z = args.save_waypoint
         memory.save_waypoint(name, "current", float(x), float(y), float(z))
@@ -969,7 +969,7 @@ def main():
                 reason = "Survival-Fortschritt prüfen: " + progression.get("goal", "Situation beobachten.")
             dashboard_status = {
                 "mode": profile["mode"],
-                "step": (f"1B: {args.challenge_farm}" if challenge_store is not None else progression.get("goal", "Welt beobachten")),
+                "step": (f"Challenge {args.challenge_target}: {args.challenge_farm}" if challenge_store is not None else progression.get("goal", "Welt beobachten")),
                 "action": action_name,
                 "reason": (f"Farm-Plan überwachen; Inventar prüfen. {reason}" if challenge_store is not None else reason),
                 "balance": profile.get("message") or state.get("balanceMessage") or "Noch nicht verfügbar",
