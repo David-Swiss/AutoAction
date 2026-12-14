@@ -20,7 +20,8 @@ from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
 from skills import evaluate_skill_tree
 from challenge import ChallengeRunStore, build_challenge_plan
-from economy import parse_price
+from economy import parse_price, target_rate_projection
+from leaderboard import leaderboard_summary
 from schematic import load_schematic
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak", "sprint", "use"}
@@ -542,10 +543,12 @@ def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
                                   "name": str(slot.get("name", ""))[:80],
                                   "lore": [str(line)[:120] for line in lore[:8]],
                                   "priceText": extract_price_text(lore)})
-                if len(items) >= 24:
+                if len(items) >= 128:
                     break
             details = {"title": str(menu.get("title", ""))[:120], "menuType": str(menu.get("type", "")),
                        "sampleItems": items}
+            if command == "baltop":
+                details["leaderboard"] = leaderboard_summary(items)
             status = "available"
             request_bridge(token, {"type": "close_container", "containerId": menu.get("containerId")})
             time.sleep(0.5)
@@ -836,7 +839,12 @@ def main():
                     ) or "keine fehlenden Materialien erkannt"
                     progress = challenge_plan.get("balance_progress") or {}
                     percent = progress.get("progress_percent", "unbekannt")
-                    print(f'[1B] {args.challenge_farm} | Fehlend: {missing_text} | Ziel: {percent}%')
+                    target_rate = target_rate_projection(
+                        observed_balance if parsed_balance is not None else "0", "10B", 7)
+                    print(f'[1B] {args.challenge_farm} | Fehlend: {missing_text} | 1B-Fortschritt: {percent}%')
+                    if target_rate:
+                        print(f'[10B/7T] Erforderlich: {target_rate["required_per_day"]} Coins/Tag '
+                              f'({target_rate["required_per_hour"]}/h); keine Einnahmenprognose.')
                     challenge_last_signature = signature
             economy_status = (f'Modus: {profile["mode"]} | AH: {feature_status.get("ah", "offen")} '
                               f'| Shop: {feature_status.get("shop", "offen")} '
@@ -944,6 +952,7 @@ def main():
                 "ah": feature_status.get("ah", "not_checked"),
                 "shop": feature_status.get("shop", "not_checked"),
                 "baltop": feature_status.get("baltop", "not_checked"),
+                "leaderboard": (memory.get_server_feature(server_id, "baltop") or {}).get("details", {}).get("leaderboard", {}),
             }
             try:
                 request_bridge(token, {"type": "agent_status", "status": dashboard_status})
