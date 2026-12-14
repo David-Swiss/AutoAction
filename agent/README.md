@@ -85,7 +85,7 @@ Das ist eine lokale Planungs- und Protokollierungsstufe, kein autonomer Handels-
 
 Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
 
-Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Die Listings werden derzeit noch nicht automatisch in den 1B-Planer eingespeist. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
+Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Die zuletzt sichtbar erfassten AH-Listings werden im 1B-Monitor als Preis-Hinweise genutzt: Für jedes Item wird aus den erkannten sichtbaren Angeboten der niedrigste lesbare Preis übernommen. Unlesbare oder fehlende Preise bleiben unbekannt; es werden keine Preise geschätzt. Da die Erfassung eine Momentaufnahme ist, müssen Preise vor einer Kaufentscheidung erneut geprüft werden. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
 
 ## AutoSell
 
