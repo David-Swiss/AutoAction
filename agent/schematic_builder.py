@@ -68,8 +68,8 @@ def next_placement(schematic: dict, origin: tuple[int, int, int],
         if pos in placed:
             continue
         current = observed_blocks.get(pos)
-        if current is not None and current not in AIR_IDS:
-            # Already occupied: never overwrite a non-air block automatically.
+        if current not in AIR_IDS:
+            # Unknown or occupied targets are not safe to modify automatically.
             continue
         if int(inventory.get(block["item"], 0) or 0) <= 0:
             continue
