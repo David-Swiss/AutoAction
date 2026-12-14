@@ -174,3 +174,12 @@ Tests:
 cd agent
 python -m unittest test_schematic_builder -v
 ```
+
+
+### Sichtbare Baltop-Daten und Verkaufsschutz
+
+- Der Agent liest bis zu 128 sichtbare Menüeinträge aus einer geöffneten Economy-Oberfläche.
+- `agent/leaderboard.py` übernimmt nur Einträge mit expliziter Rangnummer **und** lesbarem Guthaben. Es werden keine fehlenden Spieler oder Ränge hochgerechnet.
+- `top_1000_complete` bleibt `false`, solange nicht tatsächlich alle 1.000 Ränge sichtbar und eindeutig erfasst wurden. Ein einzelner Menü-Screenshot oder eine einzelne Seite reicht nicht.
+- AutoSell verschiebt standardmäßig nur eine kleine Allowlist typischer Farmprodukte (z. B. Kürbis, Melone, Zuckerrohr, Kaktus, Bambus). Erze, Barren, Nahrung, Werkzeuge und Baumaterial werden nicht automatisch verkauft. Eine Erweiterung benötigt eine explizite Item-ID-Allowlist im Aufruf von `sell_menu_transfer_plan`.
+- Die 10B/7-Tage-Zielrate wird im Challenge-Monitor aus dem zuletzt sichtbaren Kontostand berechnet. Sie ist eine Sollrate, keine Einnahmenprognose.
