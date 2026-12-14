@@ -318,7 +318,9 @@ public final class AgentBridge {
 
         Integer closeContainerId;
         while ((closeContainerId = GUI_CLOSES.poll()) != null) {
-            if (AutoActionModules.enabled("ai_agent") && AutoActionModules.enabled("auto_sell")
+            boolean mayCloseForEconomy = AutoActionModules.enabled("economy_assistant");
+            boolean mayCloseForSell = AutoActionModules.enabled("auto_sell");
+            if (AutoActionModules.enabled("ai_agent") && (mayCloseForEconomy || mayCloseForSell)
                     && client.player.containerMenu != client.player.inventoryMenu
                     && client.player.containerMenu.containerId == closeContainerId) {
                 client.player.closeContainer();
@@ -512,8 +514,9 @@ public final class AgentBridge {
                 JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
-                if (!AutoActionModules.enabled("auto_sell")) {
-                    write(writer, error("auto_sell_disabled"));
+                if (!AutoActionModules.enabled("auto_sell")
+                        && !AutoActionModules.enabled("economy_assistant")) {
+                    write(writer, error("container_close_disabled"));
                     return;
                 }
                 if (!AutoActionModules.enabled("ai_agent")) {
