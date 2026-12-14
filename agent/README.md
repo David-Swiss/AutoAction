@@ -60,3 +60,22 @@ python -m unittest discover -v
 ## Bekannte Grenzen
 
 Der Agent kann Minecraft noch nicht autonom vom Start bis zum Ende durchspielen. Es fehlen insbesondere GUI-Crafting/Smelting, vollständige Inventarverwaltung, Wiederbepflanzung, Lagerlogik, Fernnavigation, sichere Nether-/Stronghold-/End-Reisen, Elytra-/Boot-Steuerung und ein echter Economy-Profitplaner mit Preis-/Lore-Auswertung. Serverbefehle und Menüs unterscheiden sich je nach Plugin. Ein CI-Build ersetzt keine In-Game-Tests.
+
+
+## Schematic-Inspektor (Sponge .schem v2/v3)
+
+Der lokale Schematic-Inspektor liest Sponge-Schematic-Dateien im NBT-Format (gzip oder unkomprimiert). Er erhält Blockzustände einschließlich Richtungs-/Ausrichtungsangaben, berechnet Materialmengen und gruppiert Blöcke in Bau-Ebenen. Er verändert weder Welt noch Inventar und sendet keine Serveraktionen.
+
+Beispiel:
+
+```bash
+python agent/schematic.py "bauwerk.schem" --report "bauwerk-report.json"
+```
+
+Mit Inventarvergleich (JSON-Datei mit Item-IDs und Mengen):
+
+```bash
+python agent/schematic.py "bauwerk.schem" --inventory "inventar.json"
+```
+
+Der Parser begrenzt Dateigröße, Blockanzahl und NBT-Verschachtelung. Aktuell werden Sponge .schem v2/v3 unterstützt; alte WorldEdit .schematic-Dateien, Minecraft-Regiondateien und modded Block-IDs benötigen eigene Importer bzw. passende Mods. Die Bauplanung ist vorbereitet, aber die automatische Platzierung ist nicht Teil dieses read-only Inspektors.
