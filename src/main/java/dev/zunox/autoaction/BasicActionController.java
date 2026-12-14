@@ -4,46 +4,76 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Small, deliberately conservative input controller.
- * All keys are released whenever the module is inactive or no world is available.
+ * Conservative input controller. It only takes ownership of keys for enabled modules;
+ * when a module is disabled, normal player input is left alone.
  */
 public final class BasicActionController {
+    private static boolean ownsAttack;
+    private static boolean ownsUse;
+    private static boolean ownsSneak;
+
     private BasicActionController() {}
 
     public static void tick(Minecraft client) {
-        if (client.player == null || client.level == null || client.gui.screen() != null && !(client.gui.screen() instanceof AutoActionScreen)) {
-            release(client);
+        if (client.player == null || client.level == null
+                || client.gui.screen() != null && !(client.gui.screen() instanceof AutoActionScreen)
+                || PlayerProximityMonitor.shouldPauseAutomation()) {
+            releaseOwnedKeys(client);
             return;
         }
 
-        if (PlayerProximityMonitor.shouldPauseAutomation()) {
-            release(client);
-            return;
-        }
-
-        // Stop mining when the scanner detects gravel that could fall nearby.
+        boolean mineModule = AutoActionModules.enabled("auto_mine")
+                || AutoActionModules.enabled("auto_farm");
         boolean mine = (AutoActionModules.enabled("auto_mine") && !HazardScanner.shouldPauseMining()
                 && client.hitResult instanceof BlockHitResult hit
                 && AutoMineController.isSupportedOre(client.level.getBlockState(hit.getBlockPos())))
                 || (AutoActionModules.enabled("auto_farm") && AutoFarmController.shouldHarvest(client)
                 && !HazardScanner.shouldPauseMining());
-        boolean use = AutoActionModules.enabled("auto_right_click")
+
+        boolean useModule = AutoActionModules.enabled("auto_right_click")
+                || AutoActionModules.enabled("auto_farm");
+        boolean use = (AutoActionModules.enabled("auto_right_click")
                 && !AutoActionModules.enabled("auto_fishing")
-                && !AutoActionModules.enabled("auto_eat");
-        boolean replant = AutoActionModules.enabled("auto_farm")
+                && !AutoActionModules.enabled("auto_eat"))
+                || (AutoActionModules.enabled("auto_farm")
                 && !AutoActionModules.enabled("auto_fishing")
                 && !AutoActionModules.enabled("auto_eat")
-                && AutoFarmController.shouldReplant(client);
-        boolean sneak = AutoActionModules.enabled("auto_sneak");
+                && AutoFarmController.shouldReplant(client));
 
-        client.options.keyAttack.setDown(mine);
-        client.options.keyUse.setDown(use || replant);
-        client.options.keyShift.setDown(sneak);
+        boolean sneakModule = AutoActionModules.enabled("auto_sneak");
+        boolean sneak = sneakModule;
+
+        if (mineModule) {
+            client.options.keyAttack.setDown(mine);
+            ownsAttack = true;
+        } else if (ownsAttack) {
+            client.options.keyAttack.setDown(false);
+            ownsAttack = false;
+        }
+
+        if (useModule) {
+            client.options.keyUse.setDown(use);
+            ownsUse = true;
+        } else if (ownsUse) {
+            client.options.keyUse.setDown(false);
+            ownsUse = false;
+        }
+
+        if (sneakModule) {
+            client.options.keyShift.setDown(sneak);
+            ownsSneak = true;
+        } else if (ownsSneak) {
+            client.options.keyShift.setDown(false);
+            ownsSneak = false;
+        }
     }
 
-    private static void release(Minecraft client) {
-        client.options.keyAttack.setDown(false);
-        client.options.keyUse.setDown(false);
-        client.options.keyShift.setDown(false);
+    private static void releaseOwnedKeys(Minecraft client) {
+        if (ownsAttack) client.options.keyAttack.setDown(false);
+        if (ownsUse) client.options.keyUse.setDown(false);
+        if (ownsSneak) client.options.keyShift.setDown(false);
+        ownsAttack = false;
+        ownsUse = false;
+        ownsSneak = false;
     }
 }
