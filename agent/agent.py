@@ -19,6 +19,9 @@ from progression import plan_progression
 from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
 from skills import evaluate_skill_tree
+from challenge import ChallengeRunStore, build_challenge_plan
+from economy import parse_price
+from schematic import load_schematic
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak", "sprint", "use"}
 BRIDGE_HOST = "127.0.0.1"
