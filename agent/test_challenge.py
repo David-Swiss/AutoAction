@@ -33,6 +33,29 @@ class ChallengePlanTests(unittest.TestCase):
         with self.assertRaises(ChallengePlanError):
             build_challenge_plan("Farm", {"materials": {"stone": -1}})
 
+    def test_resumes_same_farm_run_after_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "runs.sqlite3"
+            first_store = ChallengeRunStore(path)
+            first_id = first_store.start_or_resume_run("Iron Farm", "1000")
+            first_store.record_event(first_id, "revenue", "250")
+            first_store.close()
+
+            second_store = ChallengeRunStore(path)
+            resumed_id = second_store.start_or_resume_run("Iron Farm")
+            other_farm_id = second_store.start_or_resume_run("Melon Farm")
+            self.assertEqual(resumed_id, first_id)
+            self.assertNotEqual(other_farm_id, first_id)
+            self.assertEqual(second_store.get_run(resumed_id)["total_revenue"], "250")
+            second_store.close()
+
+    def test_rejects_events_for_unknown_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChallengeRunStore(Path(folder) / "runs.sqlite3")
+            with self.assertRaises(ChallengePlanError):
+                store.record_event(999, "revenue", "10")
+            store.close()
+
     def test_persists_run_balance_and_totals(self):
         with tempfile.TemporaryDirectory() as folder:
             store = ChallengeRunStore(Path(folder) / "runs.sqlite3")
