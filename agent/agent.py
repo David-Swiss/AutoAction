@@ -910,9 +910,9 @@ def main():
                 reason = "Survival-Fortschritt prüfen: " + progression.get("goal", "Situation beobachten.")
             dashboard_status = {
                 "mode": profile["mode"],
-                "step": progression.get("goal", "Welt beobachten"),
+                "step": (f"1B: {args.challenge_farm}" if challenge_store is not None else progression.get("goal", "Welt beobachten")),
                 "action": action_name,
-                "reason": reason,
+                "reason": (f"Farm-Plan überwachen; Inventar prüfen. {reason}" if challenge_store is not None else reason),
                 "balance": profile.get("message") or state.get("balanceMessage") or "Noch nicht verfügbar",
                 "ah": feature_status.get("ah", "not_checked"),
                 "shop": feature_status.get("shop", "not_checked"),
@@ -945,6 +945,8 @@ def main():
         except OSError:
             pass
         memory.close()
+        if challenge_store is not None:
+            challenge_store.close()
 
 
 if __name__ == "__main__":
