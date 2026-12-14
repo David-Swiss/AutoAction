@@ -13,6 +13,8 @@ _CURRENCY_RE = re.compile(r"(?i)(?:\$\s*)?([0-9][0-9.,]*\s*[kmb]?)")
 
 def parse_price(value):
     """Parse an explicitly visible price into Decimal; return None if ambiguous/invalid."""
+    if isinstance(value, bool):
+        return None
     if isinstance(value, (int, float, Decimal)):
         try:
             amount = Decimal(str(value))
@@ -22,7 +24,7 @@ def parse_price(value):
     if not isinstance(value, str):
         return None
     cleaned = value.strip().replace("_", "")
-    if cleaned.startswith("-"):
+    if re.search(r"(?<!\\w)-\\s*\\d", cleaned):
         return None
     match = _CURRENCY_RE.search(cleaned)
     if not match:
