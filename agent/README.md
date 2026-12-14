@@ -31,6 +31,35 @@ print(rank_trades([
 
 Die Ausgabe markiert, ob ein Trade nach den eingegebenen Zahlen profitabel wäre. Das ist noch keine Live-Marktanalyse: Die bestehende Economy-Bridge muss sichtbare AH-/Shop-Listings erst strukturiert in diesen Planer einspeisen. Serverregeln und menschliche Bestätigung bleiben maßgeblich.
 
+## 1B Challenge – Farm-gebundener Planer
+
+`challenge.py` ergänzt den Economy-Rechner um einen Plan für genau die Farm, die der Spieler beim Start benennt. Der Planer vergleicht die Schematic-Materialliste mit dem übergebenen Inventar, berechnet fehlende Mengen und schätzt Kosten nur für explizit übergebene, sichtbare Preise. Unbekannte Preise bleiben ausdrücklich offen. Er wählt keine andere Farm aus.
+
+`ChallengeRunStore` speichert Startguthaben, aktuelle Balance sowie dokumentierte Einnahmen und Kosten lokal in SQLite. Beispiel:
+
+```python
+from schematic import load_schematic
+from challenge import build_challenge_plan, ChallengeRunStore
+
+schem = load_schematic("iron-farm.schem")
+plan = build_challenge_plan(
+    farm_name="Iron Farm",
+    schematic=schem,
+    inventory={"minecraft:iron_block": 12},
+    market_prices={"minecraft:iron_block": "2.5k"},
+    balance="250M",
+)
+print(plan)
+
+store = ChallengeRunStore("challenge-runs.sqlite3")
+run_id = store.start_run("Iron Farm", "250M")
+store.record_event(run_id, "revenue", "1200", {"source": "farm"})
+print(store.get_run(run_id))
+store.close()
+```
+
+Das ist eine lokale Planungs- und Protokollierungsstufe, kein autonomer Handels- oder Baumechanismus. Marktpreise müssen aus klar erkennbaren Beobachtungen stammen; Käufe, Verkäufe und Bauaktionen werden nicht ausgelöst.
+
 ## Economy Assistant
 
 Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
