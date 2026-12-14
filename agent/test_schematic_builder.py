@@ -20,7 +20,7 @@ class SchematicBuilderTests(unittest.TestCase):
         # The lower block has no known support, so no speculative placement is emitted.
         self.assertIsNone(next_placement(self.schematic, (0, 64, 0), {}, {
             "minecraft:stone": 1, "minecraft:oak_log": 1}))
-        observed = {(0, 63, 0): "minecraft:bedrock"}
+        observed = {(0, 63, 0): "minecraft:bedrock", (0, 64, 0): "minecraft:air"}
         action = next_placement(self.schematic, (0, 64, 0), observed, {
             "minecraft:stone": 1, "minecraft:oak_log": 1})
         self.assertEqual(action["position"], [0, 64, 0])
