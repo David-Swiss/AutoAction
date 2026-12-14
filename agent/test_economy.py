@@ -14,6 +14,8 @@ class EconomyPlannerTests(unittest.TestCase):
     def test_rejects_missing_or_negative_price(self):
         self.assertIsNone(parse_price("unknown"))
         self.assertIsNone(parse_price("-500"))
+        self.assertIsNone(parse_price("Balance: -500 coins"))
+        self.assertIsNone(parse_price(True))
         self.assertIsNone(parse_price(None))
 
     def test_trade_profit_accounts_for_fees(self):
