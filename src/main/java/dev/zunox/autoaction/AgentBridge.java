@@ -115,6 +115,11 @@ public final class AgentBridge {
         if (client.player == null || client.level == null) {
             release(client);
             latestState = new JsonObject();
+            lastServerId = "";
+            latestBalanceMessage = "";
+            latestSkillStatus = "Warte auf Skill-Tree-Agent";
+            latestEconomyStatus = "Wirtschaft noch nicht geprüft";
+            latestAgentStatus = new JsonObject();
             return;
         }
 
