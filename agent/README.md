@@ -145,3 +145,22 @@ python agent/schematic.py "bauwerk.schem" --inventory "inventar.json"
 ```
 
 Der Parser begrenzt Dateigröße, Blockanzahl und NBT-Verschachtelung. Aktuell werden Sponge .schem v2/v3 unterstützt; alte WorldEdit .schematic-Dateien, Minecraft-Regiondateien und modded Block-IDs benötigen eigene Importer bzw. passende Mods. Die Bauplanung ist vorbereitet, aber die automatische Platzierung ist nicht Teil dieses read-only Inspektors.
+
+## Schematic-Bauplanung (neuer Baustein)
+
+Das Modul `schematic_builder.py` ergänzt den Parser um einen deterministischen Einzelschritt-Planer:
+
+- verschiebt alle Schematic-Koordinaten auf einen vom Spieler gewählten Welt-Ursprung;
+- berücksichtigt vollständige Blockzustände im Plan und leitet die benötigte Item-ID ab;
+- schlägt nur einen Block vor, wenn das Ziel **nachweislich Luft** ist, ein bekannter Stützblock vorhanden ist und das passende Item im Inventar liegt;
+- überspringt belegte Ziele und überschreibt niemals automatisch fremde Blöcke;
+- gleicht beobachtete Weltblöcke mit der Schematic ab und zählt Treffer, Abweichungen sowie unbekannte Positionen.
+
+Die Funktionen sind aktuell eine getestete Planungs-/Abgleichschicht. Die Minecraft-Bridge liefert noch keine vollständige Platzierungs-, Slotwechsel- und Navigationsschnittstelle für diesen Bauablauf. Deshalb behauptet diese Version noch keinen autonomen Vollbau. Blockzustände mit Sonderplatzierung (z. B. Türen, Betten, Redstone, Wasser/Lava, Schienen und an Wänden befestigte Blöcke) benötigen zusätzlich passende Platzierungsregeln und In-Game-Verifikation.
+
+Tests:
+
+```bash
+cd agent
+python -m unittest test_schematic_builder -v
+```
