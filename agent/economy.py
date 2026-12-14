@@ -113,3 +113,34 @@ def challenge_progress(balance, target=TARGET_BALANCE):
         "progress_percent": str(percent.quantize(Decimal("0.01"))),
         "reached": current >= goal,
     }
+
+
+def target_rate_projection(balance, target=Decimal("10000000000"), days=7):
+    """Calculate the average income rate required to reach a target in a time window.
+
+    This is a mathematical target check, not an earnings forecast or guarantee.
+    """
+    current = parse_price(balance)
+    goal = parse_price(target)
+    try:
+        duration_days = Decimal(str(days))
+    except (InvalidOperation, ValueError):
+        return None
+    if current is None or goal is None or goal <= 0 or not duration_days.is_finite() or duration_days <= 0:
+        return None
+    remaining = max(Decimal("0"), goal - current)
+    seconds = duration_days * Decimal("86400")
+    per_day = remaining / duration_days
+    per_hour = remaining / (duration_days * Decimal("24"))
+    per_second = remaining / seconds
+    return {
+        "balance": str(current),
+        "target": str(goal),
+        "days": str(duration_days),
+        "remaining": str(remaining),
+        "required_per_day": str(per_day.quantize(Decimal("0.01"))),
+        "required_per_hour": str(per_hour.quantize(Decimal("0.01"))),
+        "required_per_second": str(per_second.quantize(Decimal("0.0001"))),
+        "reached": current >= goal,
+        "guaranteed": False,
+    }
