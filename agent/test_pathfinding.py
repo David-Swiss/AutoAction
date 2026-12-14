@@ -42,6 +42,16 @@ class LocalAStarTests(unittest.TestCase):
         self.assertTrue(path)
         self.assertNotEqual(path[1], (1, 0, 0))
 
+    def test_path_avoids_hazardous_or_fluid_support_blocks(self):
+        for hazard in ({"hazard": True}, {"fluid": True}):
+            state = make_state()
+            for block in state["nearbyBlocks"]:
+                if block["dx"] == 1 and block["dz"] == 0 and block["dy"] == -1:
+                    block.update(hazard)
+            path = plan_local_path(state, (20, 64, 0))
+            self.assertTrue(path)
+            self.assertNotEqual(path[1], (1, 0, 0))
+
     def test_keys_respect_player_yaw(self):
         self.assertEqual(keys_for_step({"yaw": 0}, (1, 0, 0)), ["right"])
         self.assertEqual(keys_for_step({"yaw": 0}, (0, 0, 1)), ["forward"])
