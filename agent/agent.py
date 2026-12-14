@@ -492,6 +492,29 @@ def extract_price_text(lore_lines):
     return None
 
 
+def market_prices_from_snapshot(details):
+    """Extract conservative per-item prices from the last visibly observed AH snapshot."""
+    if not isinstance(details, dict):
+        return {}
+    items = details.get("sampleItems", [])
+    if not isinstance(items, list):
+        return {}
+    prices = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        if not isinstance(item_id, str) or not item_id or item_id == "minecraft:air":
+            continue
+        price = parse_price(item.get("priceText"))
+        if price is None:
+            continue
+        # Multiple visible listings: use the lowest observed ask, never an inferred price.
+        if item_id not in prices or price < prices[item_id]:
+            prices[item_id] = price
+    return prices
+
+
 def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
     """Probe a read-only economy command and summarize its GUI without purchasing."""
     previous = request_bridge(token, {"type": "observe"}).get("state", {})
@@ -798,9 +821,13 @@ def main():
                     challenge_store.record_event(challenge_run_id, "balance", observed_balance,
                                                   {"source": "visible_balance_message"})
                 inventory = aggregate_inventory(state.get("inventory", []))
+                ah_snapshot = memory.get_server_feature(server_id, "ah")
+                observed_prices = market_prices_from_snapshot(
+                    ah_snapshot.get("details", {}) if ah_snapshot and ah_snapshot.get("status") == "available" else {})
                 challenge_plan = build_challenge_plan(
                     args.challenge_farm, challenge_schematic, inventory,
-                    market_prices={}, balance=observed_balance if parsed_balance is not None else None)
+                    market_prices=observed_prices,
+                    balance=observed_balance if parsed_balance is not None else None)
                 signature = challenge_plan_signature(challenge_plan)
                 if signature != challenge_last_signature:
                     missing = challenge_plan["missing_materials"]
