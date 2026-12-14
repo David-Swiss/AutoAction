@@ -14,6 +14,18 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 
 Die Agent-Bridge lauscht ausschließlich auf 127.0.0.1:38761 und verlangt das lokale Token aus der AutoAction-Konfiguration.
 
+### 1B-Challenge live überwachen
+
+Du gibst die Farm und ihre Sponge-Schematic beim Start fest vor. Der Agent liest danach dein echtes Inventar aus der Minecraft-Bridge, vergleicht es fortlaufend mit der Materialliste und protokolliert erkannte Guthabenwerte lokal. Er wechselt niemals selbstständig auf eine andere Farm.
+
+```bash
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" \
+  --challenge-farm "Iron Farm" --challenge-schematic "PFAD/iron-farm.schem"
+```
+
+Optional lässt sich der Speicherort mit `--challenge-db "PFAD/challenge.sqlite"` ändern. Das ist ein read-only Planungsmonitor: Er baut nicht automatisch und tätigt keine Käufe oder Verkäufe. Live-AH-Preise werden noch nicht automatisch in den Kostenplan übernommen.
+
+
 ## 1B Challenge – Economy Planner (erste Ausbaustufe)
 
 Das Modul `economy.py` kann sichtbare Preise normalisieren, Kauf-/Verkaufskandidaten anhand von Menge und optionalen Gebühren vergleichen und den Fortschritt zu 1.000.000.000 Coins berechnen. Es gibt nur nachvollziehbare Schätzungen aus ausdrücklich übergebenen Beobachtungen zurück. Es sendet keine Befehle und führt keine Käufe oder Verkäufe aus.
