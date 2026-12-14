@@ -101,6 +101,7 @@ class ChallengeRunStore:
     """SQLite journal for the chosen farm and player-confirmed observations."""
     def __init__(self, path: str | Path):
         self.db = sqlite3.connect(str(path))
+        self.db.execute("PRAGMA foreign_keys = ON")
         self.db.execute("""CREATE TABLE IF NOT EXISTS challenge_runs (
             id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, farm_name TEXT NOT NULL,
             status TEXT NOT NULL, initial_balance TEXT, latest_balance TEXT,
@@ -122,6 +123,28 @@ class ChallengeRunStore:
         self.db.commit()
         return int(cur.lastrowid)
 
+    def start_or_resume_run(self, farm_name: str, balance: Any = None) -> int:
+        """Resume the latest active run for this exact farm, otherwise create one."""
+        farm = _clean_name(farm_name, "Farmname")
+        row = self.db.execute(
+            "SELECT id FROM challenge_runs WHERE farm_name=? AND status='active' "
+            "ORDER BY started_at DESC, id DESC LIMIT 1", (farm,)
+        ).fetchone()
+        if row is not None:
+            return int(row[0])
+        parsed = parse_price(balance) if balance is not None else None
+        if balance is not None and parsed is None:
+            raise ChallengePlanError("Startguthaben ist ungültig.")
+        cursor = self.db.execute(
+            "INSERT INTO challenge_runs(started_at,farm_name,status,initial_balance,latest_balance) "
+            "VALUES(?,?,?,?,?)",
+            (int(time.time()), farm, "active",
+             str(parsed) if parsed is not None else None,
+             str(parsed) if parsed is not None else None),
+        )
+        self.db.commit()
+        return int(cursor.lastrowid)
+
     def record_event(self, run_id: int, event_type: str, amount: Any = None,
                      details: dict | None = None) -> None:
         if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
@@ -135,6 +158,9 @@ class ChallengeRunStore:
         if not isinstance(details or {}, dict):
             raise ChallengePlanError("Ereignisdetails müssen ein Objekt sein.")
         encoded = json.dumps(details or {}, ensure_ascii=False, separators=(",", ":"))
+        exists = self.db.execute("SELECT 1 FROM challenge_runs WHERE id=?", (run_id,)).fetchone()
+        if exists is None:
+            raise ChallengePlanError("Der angegebene Challenge-Run existiert nicht.")
         self.db.execute(
             "INSERT INTO challenge_events(run_id,created_at,event_type,amount,details) VALUES(?,?,?,?,?)",
             (run_id, int(time.time()), kind, str(parsed) if parsed is not None else None, encoded))
@@ -143,8 +169,10 @@ class ChallengeRunStore:
                             (str(parsed), run_id))
         elif kind in {"revenue", "cost"}:
             column = "total_revenue" if kind == "revenue" else "total_cost"
-            self.db.execute(f"UPDATE challenge_runs SET {column}=CAST({column} AS NUMERIC)+? WHERE id=?",
-                            (str(parsed), run_id))
+            row = self.db.execute(f"SELECT {column} FROM challenge_runs WHERE id=?", (run_id,)).fetchone()
+            updated_total = Decimal(row[0]) + parsed
+            self.db.execute(f"UPDATE challenge_runs SET {column}=? WHERE id=?",
+                            (str(updated_total), run_id))
         self.db.commit()
 
     def get_run(self, run_id: int) -> dict | None:
