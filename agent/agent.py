@@ -639,7 +639,12 @@ def main():
                         help="Print a deterministic recipe/material plan; does not execute crafting")
     parser.add_argument("--memory-file", default=None)
     parser.add_argument("--auto-sell", action="store_true", help="Auto-sell items when a chest-style sell menu is opened")
+    parser.add_argument("--challenge-farm", help="Farm name fixed by the player for read-only 1B monitoring")
+    parser.add_argument("--challenge-schematic", help="Sponge .schem v2/v3 file for the selected farm")
+    parser.add_argument("--challenge-db", default=None, help="SQLite file for the local 1B challenge journal")
     args = parser.parse_args()
+    if bool(args.challenge_farm) != bool(args.challenge_schematic):
+        parser.error("--challenge-farm and --challenge-schematic must be used together")
 
     token_path = Path(args.token_file).expanduser()
     token = token_path.read_text(encoding="utf-8").strip()
