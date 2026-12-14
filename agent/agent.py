@@ -90,8 +90,22 @@ def is_sell_menu(state):
     return any(term in title for term in ("sell", "verkauf", "verkaufen"))
 
 
-def sell_menu_transfer_plan(state):
-    """Move ordinary inventory stacks into empty center slots of an observed sell menu."""
+DEFAULT_SELLABLE_ITEMS = {
+    "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:copper_ingot",
+    "minecraft:pumpkin", "minecraft:melon", "minecraft:melon_slice",
+    "minecraft:sugar_cane", "minecraft:wheat", "minecraft:carrot",
+    "minecraft:potato", "minecraft:beetroot", "minecraft:cactus",
+    "minecraft:bamboo", "minecraft:kelp", "minecraft:dried_kelp",
+    "minecraft:string", "minecraft:gunpowder",
+}
+
+
+def sell_menu_transfer_plan(state, allowed_items=None):
+    """Move only explicitly approved commodity stacks into an observed sell menu.
+
+    Building blocks, tools, armor, food reserves and unknown items are never sold
+    by default. Pass a deliberate item-ID allowlist to extend the commodity set.
+    """
     menu = state.get("menu", {}) if isinstance(state, dict) else {}
     if not is_sell_menu(state):
         return []
@@ -110,10 +124,13 @@ def sell_menu_transfer_plan(state):
     empty_targets = [i for i in targets if slots[i].get("item") in (None, "", "minecraft:air")]
     if not empty_targets:
         return []
+    approved = DEFAULT_SELLABLE_ITEMS if allowed_items is None else set(allowed_items)
+    if not all(isinstance(item, str) and item.startswith("minecraft:") for item in approved):
+        raise ValueError("allowed_items must contain namespaced Minecraft item IDs")
     sources = []
     for i in range(container_size, min(container_size + 36, len(slots))):
         item = slots[i].get("item", "minecraft:air")
-        if not item or item == "minecraft:air":
+        if not item or item == "minecraft:air" or item not in approved:
             continue
         # Keep equipment and commonly used tools rather than accidentally selling them.
         if any(part in item for part in (
