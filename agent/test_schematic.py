@@ -51,7 +51,7 @@ def fixture():
     root = compound("", [int_tag("Version", 2), short("Width", 2),
                          short("Height", 2), short("Length", 1),
                          palette, byte_array("BlockData", varints([1, 2, 0, 1]))])
-    return b"\x0a\x00\x00" + root
+    return root
 
 
 class SchematicTests(unittest.TestCase):
