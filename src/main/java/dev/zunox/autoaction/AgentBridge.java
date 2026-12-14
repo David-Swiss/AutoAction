@@ -59,6 +59,8 @@ public final class AgentBridge {
     private static volatile JsonObject latestState = new JsonObject();
     private static Thread serverThread;
     private static Set<String> activeKeys = Set.of();
+    /** Keys currently held by the agent; never release keys owned by the player. */
+    private static Set<String> appliedKeys = new HashSet<>();
     private static int activeTicks;
     private static Float activeYaw;
     private static Float activePitch;
@@ -102,6 +104,7 @@ public final class AgentBridge {
         GUI_CLOSES.clear();
         CHAT_COMMANDS.clear();
         activeKeys = Set.of();
+        appliedKeys.clear();
         activeTicks = 0;
         activeYaw = null;
         activePitch = null;
@@ -382,28 +385,44 @@ public final class AgentBridge {
         }
     }
 
-    private static void apply(Minecraft client, Set<String> keys) {
-        client.options.keyUp.setDown(keys.contains("forward"));
-        client.options.keyDown.setDown(keys.contains("back"));
-        client.options.keyLeft.setDown(keys.contains("left"));
-        client.options.keyRight.setDown(keys.contains("right"));
-        client.options.keyJump.setDown(keys.contains("jump"));
-        client.options.keyShift.setDown(keys.contains("sneak"));
-        client.options.keySprint.setDown(keys.contains("sprint"));
-        client.options.keyUse.setDown(keys.contains("use"));
-        client.options.keyAttack.setDown(keys.contains("attack"));
+    private static void apply(Minecraft client, Set<String> requested) {
+        Set<String> next = new HashSet<>();
+        for (String key : requested) {
+            boolean movement = Set.of("forward", "back", "left", "right", "jump", "sprint", "sneak").contains(key);
+            boolean combat = Set.of("attack", "use").contains(key);
+            if ((movement && AutoActionModules.enabled("auto_walk"))
+                    || (combat && AutoActionModules.enabled("mob_combat"))) {
+                next.add(key);
+            }
+        }
+
+        // Only change key states that this agent previously held or is now requesting.
+        // With AutoWalk disabled, ordinary keyboard movement remains entirely untouched.
+        Set<String> changed = new HashSet<>(appliedKeys);
+        changed.addAll(next);
+        for (String key : changed) {
+            setKey(client, key, next.contains(key));
+        }
+        appliedKeys = next;
+    }
+
+    private static void setKey(Minecraft client, String key, boolean down) {
+        switch (key) {
+            case "forward" -> client.options.keyUp.setDown(down);
+            case "back" -> client.options.keyDown.setDown(down);
+            case "left" -> client.options.keyLeft.setDown(down);
+            case "right" -> client.options.keyRight.setDown(down);
+            case "jump" -> client.options.keyJump.setDown(down);
+            case "sneak" -> client.options.keyShift.setDown(down);
+            case "sprint" -> client.options.keySprint.setDown(down);
+            case "use" -> client.options.keyUse.setDown(down);
+            case "attack" -> client.options.keyAttack.setDown(down);
+        }
     }
 
     private static void release(Minecraft client) {
-        client.options.keyUp.setDown(false);
-        client.options.keyDown.setDown(false);
-        client.options.keyLeft.setDown(false);
-        client.options.keyRight.setDown(false);
-        client.options.keyJump.setDown(false);
-        client.options.keyShift.setDown(false);
-        client.options.keySprint.setDown(false);
-        client.options.keyUse.setDown(false);
-        client.options.keyAttack.setDown(false);
+        for (String key : appliedKeys) setKey(client, key, false);
+        appliedKeys.clear();
     }
 
     private static void serve() {
