@@ -558,8 +558,10 @@ public final class AgentBridge {
                 });
                 int ticks = request.has("ticks") ? request.get("ticks").getAsInt() : 1;
                 ticks = Math.max(1, Math.min(10, ticks));
-                Float yaw = keys.stream().anyMatch(key -> Set.of("forward", "back", "left", "right", "jump", "sprint").contains(key))
-                        && request.has("yaw") ? request.get("yaw").getAsFloat() : null;
+                boolean mayTurn = keys.stream().anyMatch(key ->
+                        Set.of("forward", "back", "left", "right", "jump", "sprint").contains(key))
+                        || (keys.contains("attack") && AutoActionModules.enabled("mob_combat"));
+                Float yaw = mayTurn && request.has("yaw") ? request.get("yaw").getAsFloat() : null;
                 Float pitch = yaw != null && request.has("pitch") ? request.get("pitch").getAsFloat() : null;
                 if ((yaw == null) != (pitch == null)
                         || (yaw != null && (!Float.isFinite(yaw) || !Float.isFinite(pitch)
