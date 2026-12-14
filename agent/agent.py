@@ -19,6 +19,10 @@ from progression import plan_progression
 from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
 from skills import evaluate_skill_tree
+from challenge import ChallengeRunStore, build_challenge_plan
+from economy import parse_price, target_rate_projection
+from leaderboard import leaderboard_summary
+from schematic import load_schematic
 
 ALLOWED_KEYS = {"forward", "back", "left", "right", "jump", "sneak", "sprint", "use"}
 BRIDGE_HOST = "127.0.0.1"
@@ -86,8 +90,21 @@ def is_sell_menu(state):
     return any(term in title for term in ("sell", "verkauf", "verkaufen"))
 
 
-def sell_menu_transfer_plan(state):
-    """Move ordinary inventory stacks into empty center slots of an observed sell menu."""
+DEFAULT_SELLABLE_ITEMS = {
+    # Farm outputs only. Ores/ingots, food reserves, tools and building materials
+    # require an explicit per-run allowlist and are never sold by default.
+    "minecraft:pumpkin", "minecraft:melon", "minecraft:melon_slice",
+    "minecraft:sugar_cane", "minecraft:cactus", "minecraft:bamboo",
+    "minecraft:kelp", "minecraft:dried_kelp",
+}
+
+
+def sell_menu_transfer_plan(state, allowed_items=None):
+    """Move only explicitly approved commodity stacks into an observed sell menu.
+
+    Building blocks, tools, armor, food reserves and unknown items are never sold
+    by default. Pass a deliberate item-ID allowlist to extend the commodity set.
+    """
     menu = state.get("menu", {}) if isinstance(state, dict) else {}
     if not is_sell_menu(state):
         return []
@@ -106,10 +123,13 @@ def sell_menu_transfer_plan(state):
     empty_targets = [i for i in targets if slots[i].get("item") in (None, "", "minecraft:air")]
     if not empty_targets:
         return []
+    approved = DEFAULT_SELLABLE_ITEMS if allowed_items is None else set(allowed_items)
+    if not all(isinstance(item, str) and item.startswith("minecraft:") for item in approved):
+        raise ValueError("allowed_items must contain namespaced Minecraft item IDs")
     sources = []
     for i in range(container_size, min(container_size + 36, len(slots))):
         item = slots[i].get("item", "minecraft:air")
-        if not item or item == "minecraft:air":
+        if not item or item == "minecraft:air" or item not in approved:
             continue
         # Keep equipment and commonly used tools rather than accidentally selling them.
         if any(part in item for part in (
@@ -132,6 +152,11 @@ def execute_sell_menu(token, state, delay=0.3):
     if not menu.get("open") or not plan:
         return {"ok": False, "moved": 0, "error": "no_supported_sell_menu_or_items"}
     moved = 0
+    # Bind every planned source slot to the exact item observed when the plan was made.
+    # A changing inventory must never turn a safe farm-product plan into an unsafe transfer.
+    initial_slots = menu.get("slots", [])
+    planned_items = {source: initial_slots[source].get("item", "minecraft:air")
+                     for source, _ in plan if source < len(initial_slots)}
     for source, target in plan:
         fresh = request_bridge(token, {"type": "observe"})
         current = fresh.get("state", {})
@@ -141,7 +166,12 @@ def execute_sell_menu(token, state, delay=0.3):
         current_slots = current_menu.get("slots", [])
         if source >= len(current_slots) or target >= len(current_slots):
             return {"ok": False, "moved": moved, "error": "menu_slots_changed"}
-        expected_item = current_slots[source].get("item", "minecraft:air")
+        expected_item = planned_items.get(source)
+        current_item = current_slots[source].get("item", "minecraft:air")
+        if expected_item not in DEFAULT_SELLABLE_ITEMS:
+            return {"ok": False, "moved": moved, "error": "planned_item_not_allowlisted"}
+        if current_item != expected_item:
+            return {"ok": False, "moved": moved, "error": "source_item_changed"}
         if not expected_item or expected_item == "minecraft:air":
             continue
         for slot in (source, target):
@@ -489,6 +519,29 @@ def extract_price_text(lore_lines):
     return None
 
 
+def market_prices_from_snapshot(details):
+    """Extract conservative per-item prices from the last visibly observed AH snapshot."""
+    if not isinstance(details, dict):
+        return {}
+    items = details.get("sampleItems", [])
+    if not isinstance(items, list):
+        return {}
+    prices = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        if not isinstance(item_id, str) or not item_id or item_id == "minecraft:air":
+            continue
+        price = parse_price(item.get("priceText"))
+        if price is None:
+            continue
+        # Multiple visible listings: use the lowest observed ask, never an inferred price.
+        if item_id not in prices or price < prices[item_id]:
+            prices[item_id] = price
+    return prices
+
+
 def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
     """Probe a read-only economy command and summarize its GUI without purchasing."""
     previous = request_bridge(token, {"type": "observe"}).get("state", {})
@@ -516,10 +569,12 @@ def inspect_economy_command(token, server_id, command, memory, timeout=4.0):
                                   "name": str(slot.get("name", ""))[:80],
                                   "lore": [str(line)[:120] for line in lore[:8]],
                                   "priceText": extract_price_text(lore)})
-                if len(items) >= 24:
+                if len(items) >= 128:
                     break
             details = {"title": str(menu.get("title", ""))[:120], "menuType": str(menu.get("type", "")),
                        "sampleItems": items}
+            if command == "baltop":
+                details["leaderboard"] = leaderboard_summary(items)
             status = "available"
             request_bridge(token, {"type": "close_container", "containerId": menu.get("containerId")})
             time.sleep(0.5)
@@ -588,6 +643,36 @@ def position_of(state):
         return None
 
 
+
+def aggregate_inventory(inventory):
+    """Aggregate observed inventory stacks by registry item ID."""
+    if not isinstance(inventory, list):
+        return {}
+    totals = {}
+    for stack in inventory:
+        if not isinstance(stack, dict):
+            continue
+        item_id, count = stack.get("id"), stack.get("count")
+        if not isinstance(item_id, str) or not item_id or isinstance(count, bool):
+            continue
+        try:
+            count = int(count)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if count <= 0 or count > 100_000:
+            continue
+        totals[item_id] = min(100_000, totals.get(item_id, 0) + count)
+    return totals
+
+def challenge_plan_signature(plan):
+    """Compact signature to log only meaningful challenge-plan changes."""
+    return (
+        plan.get("farm"),
+        tuple((row.get("item"), row.get("required"), row.get("available"), row.get("missing"))
+              for row in plan.get("required_materials", {}).get("materials", [])),
+        plan.get("balance_progress", {}).get("progress_percent")
+        if isinstance(plan.get("balance_progress"), dict) else None,
+    )
 def main():
     parser = argparse.ArgumentParser(description="AutoAction local AI agent")
     parser.add_argument("--token-file", required=True)
@@ -606,7 +691,14 @@ def main():
                         help="Print a deterministic recipe/material plan; does not execute crafting")
     parser.add_argument("--memory-file", default=None)
     parser.add_argument("--auto-sell", action="store_true", help="Auto-sell items when a chest-style sell menu is opened")
+    parser.add_argument("--challenge-farm", help="Farm name fixed by the player for read-only balance/material monitoring")
+    parser.add_argument("--challenge-schematic", help="Sponge .schem v2/v3 file for the selected farm")
+    parser.add_argument("--challenge-db", default=None, help="SQLite file for the local economy challenge journal")
+    parser.add_argument("--challenge-target", default="10B",
+                        help="Balance target for the selected farm challenge (default: 10B)")
     args = parser.parse_args()
+    if bool(args.challenge_farm) != bool(args.challenge_schematic):
+        parser.error("--challenge-farm and --challenge-schematic must be used together")
 
     token_path = Path(args.token_file).expanduser()
     token = token_path.read_text(encoding="utf-8").strip()
@@ -614,6 +706,24 @@ def main():
         raise SystemExit("Die AutoAction-Token-Datei ist leer.")
     memory_path = Path(args.memory_file).expanduser() if args.memory_file else token_path.with_name("autoaction-agent-memory.sqlite")
     memory = ExperienceMemory(memory_path)
+    challenge_store = None
+    challenge_run_id = None
+    challenge_schematic = None
+    challenge_last_signature = None
+    if args.challenge_farm:
+        try:
+            challenge_schematic = load_schematic(args.challenge_schematic)
+            challenge_db = Path(args.challenge_db).expanduser() if args.challenge_db else token_path.with_name("autoaction-challenge.sqlite")
+            challenge_store = ChallengeRunStore(challenge_db)
+            challenge_run_id = challenge_store.start_or_resume_run(args.challenge_farm)
+            print(f"[Challenge {args.challenge_target}] Monitor gestartet. Festgelegte Farm: {args.challenge_farm}")
+            print(f"[Challenge] Schematic: {args.challenge_schematic} | Journal: {challenge_db}")
+            print("[Challenge] Nur Beobachtung und Planung; keine Käufe, Verkäufe oder Bauaktionen.")
+        except (OSError, ValueError) as exc:
+            memory.close()
+            if challenge_store:
+                challenge_store.close()
+            raise SystemExit(f"Challenge konnte nicht gestartet werden: {exc}")
     if args.save_waypoint:
         name, x, y, z = args.save_waypoint
         memory.save_waypoint(name, "current", float(x), float(y), float(z))
@@ -733,6 +843,43 @@ def main():
             state["economyMode"] = profile["mode"]
             state["economyBalanceMessage"] = profile["message"]
             state["economyFeatures"] = feature_status
+            if challenge_store is not None and challenge_schematic is not None:
+                observed_balance = state.get("balanceMessage") or profile.get("message") or ""
+                parsed_balance = parse_price(observed_balance)
+                previous_run = challenge_store.get_run(challenge_run_id)
+                if parsed_balance is not None and (
+                        previous_run is None or previous_run.get("latest_balance") != str(parsed_balance)):
+                    challenge_store.record_event(challenge_run_id, "balance", observed_balance,
+                                                  {"source": "visible_balance_message"})
+                inventory = aggregate_inventory(state.get("inventory", []))
+                ah_snapshot = memory.get_server_feature(server_id, "ah")
+                observed_prices = market_prices_from_snapshot(
+                    ah_snapshot.get("details", {}) if ah_snapshot and ah_snapshot.get("status") == "available" else {})
+                challenge_plan = build_challenge_plan(
+                    args.challenge_farm, challenge_schematic, inventory,
+                    market_prices=observed_prices,
+                    balance=observed_balance if parsed_balance is not None else None,
+                    target_balance=args.challenge_target)
+                signature = challenge_plan_signature(challenge_plan)
+                if signature != challenge_last_signature:
+                    missing = challenge_plan["missing_materials"]
+                    missing_text = ", ".join(
+                        f'{row["item"]}: {row["missing"]}' for row in missing[:12]
+                    ) or "keine fehlenden Materialien erkannt"
+                    progress = challenge_plan.get("balance_progress") or {}
+                    percent = progress.get("progress_percent", "unbekannt")
+                    target_rate = (target_rate_projection(
+                        observed_balance, args.challenge_target, 7)
+                        if parsed_balance is not None else None)
+                    print(f'[Challenge {args.challenge_target}] {args.challenge_farm} | '
+                          f'Fehlend: {missing_text} | Fortschritt: {percent}%')
+                    if target_rate:
+                        print(f'[{args.challenge_target}/7T] Erforderlich: '
+                              f'{target_rate["required_per_day"]} Coins/Tag '
+                              f'({target_rate["required_per_hour"]}/h); keine Einnahmenprognose.')
+                    else:
+                        print('[Challenge] Kontostand nicht eindeutig lesbar; Zielrate bleibt offen.')
+                    challenge_last_signature = signature
             economy_status = (f'Modus: {profile["mode"]} | AH: {feature_status.get("ah", "offen")} '
                               f'| Shop: {feature_status.get("shop", "offen")} '
                               f'| Baltop: {feature_status.get("baltop", "offen")}')
@@ -832,13 +979,14 @@ def main():
                 reason = "Survival-Fortschritt prüfen: " + progression.get("goal", "Situation beobachten.")
             dashboard_status = {
                 "mode": profile["mode"],
-                "step": progression.get("goal", "Welt beobachten"),
+                "step": (f"Challenge {args.challenge_target}: {args.challenge_farm}" if challenge_store is not None else progression.get("goal", "Welt beobachten")),
                 "action": action_name,
-                "reason": reason,
+                "reason": (f"Farm-Plan überwachen; Inventar prüfen. {reason}" if challenge_store is not None else reason),
                 "balance": profile.get("message") or state.get("balanceMessage") or "Noch nicht verfügbar",
                 "ah": feature_status.get("ah", "not_checked"),
                 "shop": feature_status.get("shop", "not_checked"),
                 "baltop": feature_status.get("baltop", "not_checked"),
+                "leaderboard": (memory.get_server_feature(server_id, "baltop") or {}).get("details", {}).get("leaderboard", {}),
             }
             try:
                 request_bridge(token, {"type": "agent_status", "status": dashboard_status})
@@ -867,6 +1015,8 @@ def main():
         except OSError:
             pass
         memory.close()
+        if challenge_store is not None:
+            challenge_store.close()
 
 
 if __name__ == "__main__":

@@ -20,9 +20,9 @@ public final class AutoActionClient implements ClientModInitializer {
                 "key.autoaction.open_menu", InputConstants.Type.KEYBOARD, 230, category
         ));
         AutoActionConfig.load();
-        AutoActionModules.setEnabled("ai_agent", true);
         AgentBridge.start();
-        AgentProcessManager.start();
+        // Respect the persisted AI Agent toggle. The default is enabled only for a fresh config.
+        if (AutoActionModules.enabled("ai_agent")) AgentProcessManager.start();
         AutoUpdater.start();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> AgentBridge.recordBalanceMessage(message.getString()));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {

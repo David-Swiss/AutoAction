@@ -21,7 +21,7 @@ public final class AutoActionConfig {
             properties.load(reader);
             Map<String, Boolean> values = new LinkedHashMap<>();
             for (String key : AutoActionModules.all().keySet()) {
-                values.put(key, Boolean.parseBoolean(properties.getProperty("module." + key, "false")));
+                values.put(key, Boolean.parseBoolean(properties.getProperty("module." + key, Boolean.toString("ai_agent".equals(key)))));
             }
             AutoActionModules.restore(values);
         } catch (IOException exception) {

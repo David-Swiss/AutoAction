@@ -50,6 +50,7 @@ public final class AgentBridge {
     private static final ConcurrentLinkedQueue<Integer> GUI_CLOSES = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> CHAT_COMMANDS = new ConcurrentLinkedQueue<>();
     private static volatile String latestBalanceMessage = "";
+    private static volatile String lastServerId = "";
     private static volatile String latestSkillStatus = "Warte auf Skill-Tree-Agent";
     private static volatile String latestEconomyStatus = "Wirtschaft noch nicht geprüft";
     private static volatile JsonObject latestAgentStatus = new JsonObject();
@@ -114,6 +115,11 @@ public final class AgentBridge {
         if (client.player == null || client.level == null) {
             release(client);
             latestState = new JsonObject();
+            lastServerId = "";
+            latestBalanceMessage = "";
+            latestSkillStatus = "Warte auf Skill-Tree-Agent";
+            latestEconomyStatus = "Wirtschaft noch nicht geprüft";
+            latestAgentStatus = new JsonObject();
             return;
         }
 
@@ -279,6 +285,14 @@ public final class AgentBridge {
         if (serverData == null && client.getSingleplayerServer() != null) {
             serverId = "singleplayer:" + client.getSingleplayerServer().getWorldData().getLevelName();
         }
+        // Do not leak the previous world's balance or agent status into a newly joined server.
+        if (!serverId.equals(lastServerId)) {
+            lastServerId = serverId;
+            latestBalanceMessage = "";
+            latestSkillStatus = "Warte auf Skill-Tree-Agent";
+            latestEconomyStatus = "Wirtschaft noch nicht geprüft";
+            latestAgentStatus = new JsonObject();
+        }
         state.addProperty("serverId", serverId);
         state.addProperty("balanceMessage", latestBalanceMessage);
         state.addProperty("skillStatus", latestSkillStatus);
@@ -318,7 +332,9 @@ public final class AgentBridge {
 
         Integer closeContainerId;
         while ((closeContainerId = GUI_CLOSES.poll()) != null) {
-            if (AutoActionModules.enabled("ai_agent") && AutoActionModules.enabled("auto_sell")
+            boolean mayCloseForEconomy = AutoActionModules.enabled("economy_assistant");
+            boolean mayCloseForSell = AutoActionModules.enabled("auto_sell");
+            if (AutoActionModules.enabled("ai_agent") && (mayCloseForEconomy || mayCloseForSell)
                     && client.player.containerMenu != client.player.inventoryMenu
                     && client.player.containerMenu.containerId == closeContainerId) {
                 client.player.closeContainer();
@@ -512,8 +528,9 @@ public final class AgentBridge {
                 JsonObject response = new JsonObject(); response.addProperty("ok", true); response.addProperty("queued", true); write(writer, response); return;
             }
             if ("close_container".equals(type)) {
-                if (!AutoActionModules.enabled("auto_sell")) {
-                    write(writer, error("auto_sell_disabled"));
+                if (!AutoActionModules.enabled("auto_sell")
+                        && !AutoActionModules.enabled("economy_assistant")) {
+                    write(writer, error("container_close_disabled"));
                     return;
                 }
                 if (!AutoActionModules.enabled("ai_agent")) {

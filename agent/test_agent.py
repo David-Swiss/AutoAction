@@ -1,16 +1,55 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import agent as agent_module
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text)
+                   container_click_payload, sell_menu_transfer_plan, execute_sell_menu,
+                   classify_economy_message, mob_combat_decision, extract_price_text,
+                   aggregate_inventory, challenge_plan_signature, market_prices_from_snapshot)
 
 
 class AgentDecisionTests(unittest.TestCase):
+    def test_aggregates_observed_inventory_stacks_and_ignores_bad_values(self):
+        inventory = [
+            {"id": "minecraft:iron_ingot", "count": 32},
+            {"id": "minecraft:iron_ingot", "count": 16},
+            {"id": "minecraft:air", "count": 0},
+            {"id": "minecraft:stone", "count": -3},
+            {"id": "minecraft:diamond", "count": True},
+            "invalid",
+        ]
+        self.assertEqual(aggregate_inventory(inventory), {"minecraft:iron_ingot": 48})
+
+    def test_challenge_plan_signature_tracks_material_and_progress_changes(self):
+        first = {"farm": "Iron Farm", "required_materials": {"materials": [
+            {"item": "minecraft:iron_block", "required": 10, "available": 2, "missing": 8}]},
+            "balance_progress": {"progress_percent": "10.00"}}
+        changed = {"farm": "Iron Farm", "required_materials": {"materials": [
+            {"item": "minecraft:iron_block", "required": 10, "available": 3, "missing": 7}]},
+            "balance_progress": {"progress_percent": "10.00"}}
+        self.assertNotEqual(challenge_plan_signature(first), challenge_plan_signature(changed))
+        self.assertEqual(challenge_plan_signature(first), challenge_plan_signature(first))
+
     def test_extracts_visible_currency_from_market_lore(self):
         self.assertEqual(extract_price_text(["", "Preis: $1,250"]), "$1,250")
         self.assertEqual(extract_price_text(["Kostet 250 Coins"]), "250 Coins")
         self.assertIsNone(extract_price_text(["Keine Preisangabe"]))
+
+    def test_market_snapshot_uses_only_visible_valid_prices_and_lowest_listing(self):
+        details = {"sampleItems": [
+            {"id": "minecraft:iron_ingot", "priceText": "$120"},
+            {"id": "minecraft:iron_ingot", "priceText": "$95"},
+            {"id": "minecraft:diamond", "priceText": None},
+            {"id": "minecraft:air", "priceText": "$1"},
+            {"id": "minecraft:gold_ingot", "priceText": "not a price"},
+        ]}
+        self.assertEqual(market_prices_from_snapshot(details), {
+            "minecraft:iron_ingot": 95,
+        })
+        self.assertEqual(market_prices_from_snapshot({"sampleItems": "bad"}), {})
+        self.assertEqual(market_prices_from_snapshot(None), {})
 
     def test_balance_message_detects_economy(self):
         self.assertEqual(classify_economy_message("Balance: $1,250.50"), "economy")
@@ -82,10 +121,42 @@ class AgentDecisionTests(unittest.TestCase):
 
     def test_sell_menu_plan_uses_middle_chest_slots_and_keeps_tools(self):
         slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
-        slots[27]["item"] = "minecraft:cobblestone"
+        slots[27]["item"] = "minecraft:melon"
         slots[28]["item"] = "minecraft:diamond_pickaxe"
+        slots[29]["item"] = "minecraft:cobblestone"
         state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
         self.assertEqual(sell_menu_transfer_plan(state), [(27, 11)])
+
+    def test_auto_sell_aborts_if_source_item_changes_after_plan(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:melon"
+        initial = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        changed_slots = [dict(slot) for slot in slots]
+        changed_slots[27]["item"] = "minecraft:diamond"
+        changed = {"menu": {"open": True, "containerId": 9, "title": "Sell Items",
+                            "slots": changed_slots}}
+        with patch.object(agent_module, "request_bridge",
+                          return_value={"ok": True, "state": changed}), \
+             patch.object(agent_module, "click_container_slot") as click, \
+             patch.object(agent_module.time, "sleep"):
+            result = execute_sell_menu("token", initial)
+        self.assertEqual(result["error"], "source_item_changed")
+        click.assert_not_called()
+
+    def test_sell_menu_never_sells_unapproved_building_blocks(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:cobblestone"
+        slots[28]["item"] = "minecraft:oak_planks"
+        state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        self.assertEqual(sell_menu_transfer_plan(state), [])
+
+    def test_sell_menu_allows_explicit_item_allowlist_only(self):
+        slots = [{"slot": i, "item": "minecraft:air"} for i in range(63)]
+        slots[27]["item"] = "minecraft:cobblestone"
+        state = {"menu": {"open": True, "containerId": 9, "title": "Sell Items", "slots": slots}}
+        self.assertEqual(sell_menu_transfer_plan(state, {"minecraft:cobblestone"}), [(27, 11)])
+        with self.assertRaises(ValueError):
+            sell_menu_transfer_plan(state, {"diamond"})
 
     def test_sell_menu_plan_rejects_non_sell_chest_and_closed_menus(self):
         self.assertEqual(sell_menu_transfer_plan({"menu": {"open": False}}), [])

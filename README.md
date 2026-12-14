@@ -1,71 +1,100 @@
 # AutoAction
 
-Fabric-Client-Mod für Minecraft Java 26.3. Eigenständiges Projekt, getrennt von MARCO.
+Fabric-Client-Mod für **Minecraft Java 26.3**. Eigenständiges Projekt, getrennt von MARCO.
 
-## Build-Ziel
+## Zielplattform
 
 - Minecraft Java 26.3
 - Java 25
 - Fabric Loader 0.20.1
 - Fabric API 0.166.2+26.3
 - Gradle 9.8.0
-- Mod-Menü mit ALT GR / rechter Alt-Taste
+- Mod-Menü: rechte Alt-Taste / AltGr
 - Dunkles Navy-Design mit Neon-Grün
 
-## Module und Agent
+## Installation
 
-Das ALT-GR-Menü enthält die Kategorien Navigation, Player, Movement, Inventory, Economy, Combat, Skill Tree, HUD und Safety. Modulzustände werden in config/autoaction.properties gespeichert.
+1. Installiere Minecraft Java 26.3 mit Fabric Loader 0.20.1 und Fabric API 0.166.2+26.3.
+2. Installiere eine Java-25-Laufzeit.
+3. Öffne den [GitHub-Actions-Build](https://github.com/David-Swiss/AutoAction/actions).
+4. Wähle den neuesten erfolgreichen Build des gewünschten Branches und lade unter **Artifacts** die Datei **AutoAction-26.3** herunter.
+5. Entpacke das ZIP und kopiere die normale `.jar`-Datei (nicht `-sources.jar`) in den Minecraft-Ordner `mods`.
+6. Starte Minecraft. Öffne das Menü mit rechter Alt-Taste / AltGr.
 
-Der optionale lokale Python-Agent kommuniziert über eine token-geschützte Loopback-Bridge (127.0.0.1:38761). Er benötigt ein lokal gestartetes Ollama-Modell für die freie Bewegungsplanung. A*-Navigation und die deterministischen Sicherheitsfunktionen können ohne Modell arbeiten.
+Ein grüner CI-Build bestätigt Kompilierung und automatisierte Tests. Er ersetzt keinen In-Game-Test. Verwende für den ersten Funktionstest eine eigene Einzelspielerwelt oder einen Server, auf dem du ausdrücklich testen darfst.
 
-## Aktuell implementierte Grundlagen
+## Agent automatisch starten
+
+Der Python-Agent wird beim Start des Minecraft-Clients automatisch vorbereitet und gestartet. Die Mod extrahiert die benötigten Python-Dateien nach `config/autoaction/agent`, erstellt das Bridge-Token unter `config/autoaction-agent.token` und startet den Agent-Prozess. Beim Beenden von Minecraft wird der Prozess gestoppt.
+
+Voraussetzungen:
+
+- Python 3 muss installiert und über `python3`, `python` oder unter Windows über `py -3` erreichbar sein.
+- Für die freie lokale Bewegungsplanung wird standardmäßig Ollama mit dem Modell `qwen2.5:3b` erwartet. Installiere Ollama und lade das Modell mit `ollama pull qwen2.5:3b`.
+- Der Agent kommuniziert ausschließlich über die lokale Bridge `127.0.0.1:38761`; die Bridge verlangt das automatisch erstellte lokale Token.
+- Fehlt Python, zeigt das GUI einen entsprechenden Status. Fehlt Ollama, hält die freie Modellbewegung an; deterministische Sicherheits- und Beobachtungsfunktionen können weiterhin arbeiten.
+
+Der Agent schreibt sein Protokoll nach `config/autoaction/agent/agent.log`. Die lokale Erfahrungsdatenbank wird neben der Token-Datei gespeichert. Die lokale Wissensdatei bleibt bei Mod-Updates erhalten.
+
+## Module und Funktionen
+
+Das ALT-GR-Menü enthält Kategorien für Navigation, Spieler, Bewegung, Inventar, Economy, Combat, Skill Tree, HUD und Safety.
+
+Vorhandene Grundlagen:
 
 - Beobachtung von Inventar, Ausrüstung, Position, Dimension, geladenen Blöcken, nahen Spielern und lebenden Entitäten.
-- Lokale A*-Wegplanung auf beobachteten Blöcken; unbekannte Felder werden nicht als sicher angenommen.
-- AutoMine: sichtbare Erz-Ziele erkennen und passendes Werkzeug aus der Hotbar wählen.
-- AutoFarm: reife, sichtbare Standard-Feldfrüchte erkennen, ernten und mit passenden Samen aus der Hotbar wieder bepflanzen.
+- Lokale A*-Wegplanung auf der begrenzten beobachteten Blockkarte; unbekannte Felder gelten nicht als sicher.
+- AutoMine: erkennt direkt sichtbare Erz-Ziele und wählt ein passendes Werkzeug; kein vollständiger Tunnelbau.
+- AutoFarm: erkennt direkt sichtbare reife Standardfeldfrüchte und kann sie mit passenden Samen aus der Hotbar wieder bepflanzen; automatische Lagerung und Vorratsbeschaffung fehlen.
 - AutoEat, AutoTotem, AutoFishing, AutoEscape, Hazard Scanner, Food Manager und Durability Alert.
-- AutoSell: nur klar betitelte Sell-Menüs werden verarbeitet; normale Kisten werden nicht automatisch geleert.
-- Economy Assistant: /bal wird beim ersten Agent-Start pro Server geprüft. Mit aktiviertem Economy Assistant werden /ah, /shop und /baltop einmalig und nur lesend untersucht. Es werden keine Käufe ausgelöst.
-- Mob Combat: optionale, begrenzte Verteidigung gegen nahe feindliche Minecraft-Mobs mit Waffe; bei Druck wird ein vorhandenes Schild genutzt. Spieler und passive Tiere werden nicht als Ziele ausgewählt.
-- Skill Tree: Freischaltungen werden aus tatsächlich beobachteten Inventar-, Ausrüstungs-, Welt- und Economy-Daten abgeleitet.
-- Lokale SQLite-Erinnerung für Aufgaben, Wegpunkte, Bewegungsresultate und Serverprofile.
+- Mob Combat: begrenzte Verteidigung gegen nahe feindliche Minecraft-Mobs; Spieler und passive Tiere werden nicht als Ziele gewählt.
+- AutoSell: verarbeitet nur klar erkannte Sell-Menüs und verschiebt standardmäßig ausschließlich freigegebene Farmprodukte. Erze/Barren, Nahrung, Werkzeuge, Rüstung und Baumaterial sind standardmäßig ausgeschlossen.
+- Economy Assistant: liest /bal, /ah, /shop und /baltop nur lesend aus. Er löst keine Käufe aus.
+- Sichtbare Leaderboard-Auswertung: nur explizit beobachtete Ränge und Guthaben werden übernommen; unvollständige Menüseiten gelten nicht als vollständige Top 1000.
+- Lokale SQLite-Erinnerung für Aufgaben, Wegpunkte, Beobachtungen und Serverprofile.
+- Sponge-Schematic-Inspektor v2/v3 und deterministische Bauplanung. Die aktuelle Version platziert daraus noch keine Blöcke automatisch.
 
-## Lokalen Agent starten
+## Farm-Challenge und Economy-Ziel
 
-1. Mod installieren und Minecraft starten.
-2. Im ALT-GR-Menü KI-Agent und AutoWalk einschalten.
-3. Für Economy, Mob Combat, AutoSell und Skill Tree die jeweiligen Module einschalten.
-4. Ollama mit einem lokalen Modell starten (Standard: qwen2.5:3b).
-5. Agent starten:
+Der Live-Challenge-Monitor kann eine vom Spieler festgelegte Farm und eine Sponge-Schematic überwachen:
 
 ```bash
-python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token"
+python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" \
+  --challenge-farm "Iron Farm" --challenge-schematic "PFAD/iron-farm.schem" \
+  --challenge-target "10B"
 ```
 
-Für ein gespeichertes Koordinatenziel:
+Der automatische Mod-Start verwendet den normalen Agent-Modus ohne Challenge-Parameter. Der eigenständige CLI-Aufruf oben ist für einen manuellen Monitorlauf gedacht. Der Monitor beobachtet Inventar und lesbare Guthabenwerte und erstellt Material-/Zielraten-Auswertungen. Er baut nicht autonom, kauft nicht im AH und verkauft nicht selbstständig, um ein Ziel zu erreichen.
 
-```bash
-python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoaction-agent.token" --goal 120 64 -35
-```
+10B in sieben Tagen ist ein Rechenziel, keine Prognose oder Zusage. Die tatsächliche Erreichbarkeit hängt von Serverregeln, Markt, Farmleistung und Spielzeit ab.
 
 ## Tests und Build
+
+Python-Tests lokal ausführen:
 
 ```bash
 cd agent
 python -m unittest discover -v
 ```
 
-Danach im Projektstamm:
+Java-Mod bauen:
 
 ```bash
 gradle build
 ```
 
-GitHub Actions führt Python-Tests und den Gradle-Build aus.
+GitHub Actions führt die Python-Tests und den Java-25-/Gradle-Build aus und stellt bei Erfolg das Mod-JAR als Artifact bereit.
 
 ## Noch nicht vollständig
 
-AutoAction ist noch keine vollständig autonome Minecraft-Durchspiel-KI. Insbesondere fehlen oder sind nur teilweise vorhanden: echtes Crafting/Smelting mit GUI-Ausführung, vollständiges Farmen mit Wiederbepflanzung, Lagerlogik, robuste automatische Inventarverwaltung, Langstrecken-/Nether-/Stronghold-Navigation, Elytra-/Boot-/Trident-Reiserouten, automatische Marktpreis-/Lore-Auswertung und eine vollständig integrierte Survival-Progression. Mob Combat und Economy-Menü-Erkennung benötigen In-Game-Tests auf den Zielservern.
+AutoAction ist **noch keine vollständig autonome Minecraft-Durchspiel-KI**. Insbesondere fehlen oder sind nur teilweise vorhanden:
 
-Ein erfolgreicher CI-Build beweist die Kompilierung und automatisierte Tests, nicht die zuverlässige Funktion auf jedem Server. Server-Plugins können Befehle und Menüs unterschiedlich implementieren.
+- GUI-Crafting und Smelting mit zuverlässiger Ausführung
+- vollständige Inventar-, Lager- und Vorratsverwaltung
+- autonome Farm-Bauausführung und Live-Schematic-Platzierung
+- automatische AH-Käufe/Orders und vollständige Verkaufsketten
+- vollständige mehrseitige Top-1000-Erfassung
+- robuste Fernnavigation sowie sichere Nether-/Stronghold-/End-Reisen
+- Elytra-/Boot-/Trident-Routen und vollständige Survival-Progression
+
+Ein erfolgreicher Build beweist nicht, dass alle Module auf jedem Server funktionieren. Minecraft-Server und Plugins unterscheiden sich; die Funktionen müssen im erlaubten Testumfeld im Spiel überprüft werden.

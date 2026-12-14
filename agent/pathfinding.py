@@ -24,7 +24,10 @@ def _walkable(blocks, x, y, z):
         return False
     if feet.get("solid") or head.get("solid"):
         return False
-    if feet.get("fluid") or head.get("fluid") or feet.get("hazard") or head.get("hazard"):
+    # The supporting block is part of the hazard check too: a solid magma block,
+    # campfire-like hazard, or fluidlogged support must not be treated as safe ground.
+    if (feet.get("fluid") or head.get("fluid") or floor.get("fluid")
+            or feet.get("hazard") or head.get("hazard") or floor.get("hazard")):
         return False
     return bool(floor.get("solid"))
 
