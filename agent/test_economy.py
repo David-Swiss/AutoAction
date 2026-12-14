@@ -42,7 +42,7 @@ class EconomyPlannerTests(unittest.TestCase):
 
     def test_challenge_caps_at_100_percent(self):
         self.assertTrue(challenge_progress("1.2B")["reached"])
-        self.assertEqual(challenge_progress("1.2B")["progress_percent"], "100")
+        self.assertEqual(challenge_progress("1.2B")["progress_percent"], "100.00")
 
 
 if __name__ == "__main__":
