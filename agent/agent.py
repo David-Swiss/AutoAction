@@ -652,6 +652,24 @@ def main():
         raise SystemExit("Die AutoAction-Token-Datei ist leer.")
     memory_path = Path(args.memory_file).expanduser() if args.memory_file else token_path.with_name("autoaction-agent-memory.sqlite")
     memory = ExperienceMemory(memory_path)
+    challenge_store = None
+    challenge_run_id = None
+    challenge_schematic = None
+    challenge_last_signature = None
+    if args.challenge_farm:
+        try:
+            challenge_schematic = load_schematic(args.challenge_schematic)
+            challenge_db = Path(args.challenge_db).expanduser() if args.challenge_db else token_path.with_name("autoaction-challenge.sqlite")
+            challenge_store = ChallengeRunStore(challenge_db)
+            challenge_run_id = challenge_store.start_run(args.challenge_farm)
+            print(f"[1B] Monitor gestartet. Festgelegte Farm: {args.challenge_farm}")
+            print(f"[1B] Schematic: {args.challenge_schematic} | Journal: {challenge_db}")
+            print("[1B] Nur Beobachtung und Planung; keine Käufe, Verkäufe oder Bauaktionen.")
+        except (OSError, ValueError) as exc:
+            memory.close()
+            if challenge_store:
+                challenge_store.close()
+            raise SystemExit(f"1B-Challenge konnte nicht gestartet werden: {exc}")
     if args.save_waypoint:
         name, x, y, z = args.save_waypoint
         memory.save_waypoint(name, "current", float(x), float(y), float(z))
