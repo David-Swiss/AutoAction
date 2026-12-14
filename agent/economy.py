@@ -4,6 +4,8 @@ This module ranks observed trade opportunities. It never sends commands, clicks 
 buys items, or sells items; callers must present recommendations for player review.
 """
 from decimal import Decimal, InvalidOperation
+import argparse
+import json
 import re
 
 TARGET_BALANCE = Decimal("1000000000")
@@ -144,3 +146,22 @@ def target_rate_projection(balance, target=Decimal("10000000000"), days=7):
         "reached": current >= goal,
         "guaranteed": False,
     }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Read-only economy calculations")
+    parser.add_argument("--target-rate", metavar="BALANCE",
+                        help="Calculate the average rate needed to reach 10B (or --target) in --days")
+    parser.add_argument("--target", default="10B")
+    parser.add_argument("--days", type=float, default=7)
+    args = parser.parse_args()
+    if args.target_rate is None:
+        parser.error("Use --target-rate BALANCE to calculate a target rate")
+    result = target_rate_projection(args.target_rate, args.target, args.days)
+    if result is None:
+        parser.error("Invalid balance, target, or duration")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
