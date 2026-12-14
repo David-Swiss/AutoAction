@@ -789,6 +789,28 @@ def main():
             state["economyMode"] = profile["mode"]
             state["economyBalanceMessage"] = profile["message"]
             state["economyFeatures"] = feature_status
+            if challenge_store is not None and challenge_schematic is not None:
+                observed_balance = state.get("balanceMessage") or profile.get("message") or ""
+                parsed_balance = parse_price(observed_balance)
+                previous_run = challenge_store.get_run(challenge_run_id)
+                if parsed_balance is not None and (
+                        previous_run is None or previous_run.get("latest_balance") != str(parsed_balance)):
+                    challenge_store.record_event(challenge_run_id, "balance", observed_balance,
+                                                  {"source": "visible_balance_message"})
+                inventory = aggregate_inventory(state.get("inventory", []))
+                challenge_plan = build_challenge_plan(
+                    args.challenge_farm, challenge_schematic, inventory,
+                    market_prices={}, balance=observed_balance if parsed_balance is not None else None)
+                signature = challenge_plan_signature(challenge_plan)
+                if signature != challenge_last_signature:
+                    missing = challenge_plan["missing_materials"]
+                    missing_text = ", ".join(
+                        f'{row["item"]}: {row["missing"]}' for row in missing[:12]
+                    ) or "keine fehlenden Materialien erkannt"
+                    progress = challenge_plan.get("balance_progress") or {}
+                    percent = progress.get("progress_percent", "unbekannt")
+                    print(f'[1B] {args.challenge_farm} | Fehlend: {missing_text} | Ziel: {percent}%')
+                    challenge_last_signature = signature
             economy_status = (f'Modus: {profile["mode"]} | AH: {feature_status.get("ah", "offen")} '
                               f'| Shop: {feature_status.get("shop", "offen")} '
                               f'| Baltop: {feature_status.get("baltop", "offen")}')
