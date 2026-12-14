@@ -163,3 +163,29 @@ class ChallengeRunStore:
 
     def close(self) -> None:
         self.db.close()
+
+
+def main(argv=None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="AutoAction 1B Challenge – Farm-Planer")
+    parser.add_argument("--farm", required=True, help="Vom Spieler festgelegter Farmname")
+    parser.add_argument("--schematic", required=True, help="Sponge .schem v2/v3 Datei")
+    parser.add_argument("--inventory", help="JSON-Datei mit Item-IDs und Mengen")
+    parser.add_argument("--prices", help="JSON-Datei mit sichtbaren Stückpreisen")
+    parser.add_argument("--balance", help="Beobachtetes Guthaben, z. B. 250M")
+    args = parser.parse_args(argv)
+    try:
+        from schematic import load_schematic
+        inventory = json.loads(Path(args.inventory).read_text(encoding="utf-8")) if args.inventory else {}
+        prices = json.loads(Path(args.prices).read_text(encoding="utf-8")) if args.prices else {}
+        schematic = load_schematic(args.schematic)
+        plan = build_challenge_plan(args.farm, schematic, inventory, prices, args.balance)
+        print(json.dumps(plan, indent=2, ensure_ascii=False))
+        return 0
+    except (OSError, json.JSONDecodeError, ChallengePlanError, ValueError) as exc:
+        parser.error(str(exc))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
