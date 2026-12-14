@@ -43,6 +43,16 @@ print(rank_trades([
 
 Die Ausgabe markiert, ob ein Trade nach den eingegebenen Zahlen profitabel wäre. Das ist noch keine Live-Marktanalyse: Die bestehende Economy-Bridge muss sichtbare AH-/Shop-Listings erst strukturiert in diesen Planer einspeisen. Serverregeln und menschliche Bestätigung bleiben maßgeblich.
 
+### 10B-Ziel in sieben Tagen prüfen
+
+Die Zielrate lässt sich ohne erfundene Einnahmen berechnen:
+
+```bash
+python agent/economy.py --target-rate "0" --target "10B" --days 7
+```
+
+Bei Startguthaben 0 wären rechnerisch durchschnittlich rund 1,43 Milliarden Coins pro Tag bzw. 16.534,39 Coins pro Sekunde nötig. Das ist nur die erforderliche Rate, keine Prognose oder Zusage. AutoAction hat derzeit keinen verifizierten automatischen Kauf-/Verkaufs- oder Farmbetrieb, der diese Einnahmen erzeugen könnte.
+
 ## 1B Challenge – Farm-gebundener Planer
 
 `challenge.py` ergänzt den Economy-Rechner um einen Plan für genau die Farm, die der Spieler beim Start benennt. Der Planer vergleicht die Schematic-Materialliste mit dem übergebenen Inventar, berechnet fehlende Mengen und schätzt Kosten nur für explizit übergebene, sichtbare Preise. Unbekannte Preise bleiben ausdrücklich offen. Er wählt keine andere Farm aus.
@@ -105,7 +115,7 @@ Der Skill Tree leitet Freischaltungen aus beobachteten Fakten ab: Nahrungsreserv
 
 ## Navigation und Survival
 
-- A*-Navigation: lokale, schrittweise Wegplanung auf der begrenzten beobachteten Blockkarte.
+- A*-Navigation: lokale, schrittweise Wegplanung auf der begrenzten beobachteten Blockkarte. Die Routenprüfung verwirft nun auch gefährliche/flüssige Stützblöcke unter den Füßen.
 - AutoMine: erkennt direkt sichtbare Erze und wählt ein geeignetes Werkzeug; kein vollständiger Tunnelbau.
 - AutoFarm: erntet direkt sichtbare reife Standardfeldfrüchte und pflanzt sie mit passenden Samen aus der Hotbar wieder an. Automatische Lagerung und Vorratsbeschaffung fehlen.
 - AutoEat: verwendet geeignete Nahrung aus der Hotbar.
