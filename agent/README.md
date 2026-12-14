@@ -26,7 +26,7 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 Optional lässt sich der Speicherort mit `--challenge-db "PFAD/challenge.sqlite"` ändern. Das ist ein read-only Planungsmonitor: Er baut nicht automatisch und tätigt keine Käufe oder Verkäufe. Live-AH-Preise werden noch nicht automatisch in den Kostenplan übernommen.
 
 
-## 1B Challenge – Economy Planner (erste Ausbaustufe)
+## Farm-Challenge – Economy Planner (erste Ausbaustufe)
 
 Das Modul `economy.py` kann sichtbare Preise normalisieren, Kauf-/Verkaufskandidaten anhand von Menge und optionalen Gebühren vergleichen und den Fortschritt zu 1.000.000.000 Coins berechnen. Es gibt nur nachvollziehbare Schätzungen aus ausdrücklich übergebenen Beobachtungen zurück. Es sendet keine Befehle und führt keine Käufe oder Verkäufe aus.
 
@@ -183,3 +183,6 @@ python -m unittest test_schematic_builder -v
 - `top_1000_complete` bleibt `false`, solange nicht tatsächlich alle 1.000 Ränge sichtbar und eindeutig erfasst wurden. Ein einzelner Menü-Screenshot oder eine einzelne Seite reicht nicht.
 - AutoSell verschiebt standardmäßig nur eine kleine Allowlist typischer Farmprodukte (z. B. Kürbis, Melone, Zuckerrohr, Kaktus, Bambus). Erze, Barren, Nahrung, Werkzeuge und Baumaterial werden nicht automatisch verkauft. Eine Erweiterung benötigt eine explizite Item-ID-Allowlist im Aufruf von `sell_menu_transfer_plan`.
 - Die 10B/7-Tage-Zielrate wird im Challenge-Monitor aus dem zuletzt sichtbaren Kontostand berechnet. Sie ist eine Sollrate, keine Einnahmenprognose.
+
+
+Der Live-Challenge-Monitor verwendet standardmäßig 10B als Ziel. Mit `--challenge-target` kann ein anderes Ziel explizit gesetzt werden. Der eigenständige CLI-Planer behält aus Kompatibilitätsgründen 1B als Standard und unterstützt `--target-balance 10B`.
