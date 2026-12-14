@@ -661,7 +661,7 @@ def main():
             challenge_schematic = load_schematic(args.challenge_schematic)
             challenge_db = Path(args.challenge_db).expanduser() if args.challenge_db else token_path.with_name("autoaction-challenge.sqlite")
             challenge_store = ChallengeRunStore(challenge_db)
-            challenge_run_id = challenge_store.start_run(args.challenge_farm)
+            challenge_run_id = challenge_store.start_or_resume_run(args.challenge_farm)
             print(f"[1B] Monitor gestartet. Festgelegte Farm: {args.challenge_farm}")
             print(f"[1B] Schematic: {args.challenge_schematic} | Journal: {challenge_db}")
             print("[1B] Nur Beobachtung und Planung; keine Käufe, Verkäufe oder Bauaktionen.")
