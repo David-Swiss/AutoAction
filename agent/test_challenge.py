@@ -49,6 +49,16 @@ class ChallengePlanTests(unittest.TestCase):
             self.assertEqual(second_store.get_run(resumed_id)["total_revenue"], "250")
             second_store.close()
 
+    def test_financial_events_require_an_amount(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChallengeRunStore(Path(folder) / "runs.sqlite3")
+            run_id = store.start_or_resume_run("Iron Farm")
+            with self.assertRaises(ChallengePlanError):
+                store.record_event(run_id, "revenue")
+            with self.assertRaises(ChallengePlanError):
+                store.record_event(run_id, "balance")
+            store.close()
+
     def test_rejects_events_for_unknown_run(self):
         with tempfile.TemporaryDirectory() as folder:
             store = ChallengeRunStore(Path(folder) / "runs.sqlite3")
