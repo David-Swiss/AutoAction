@@ -14,7 +14,7 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
 
 Die Agent-Bridge lauscht ausschließlich auf 127.0.0.1:38761 und verlangt das lokale Token aus der AutoAction-Konfiguration.
 
-### 1B-Challenge live überwachen
+### 10B-Challenge live überwachen
 
 Du gibst die Farm und ihre Sponge-Schematic beim Start fest vor. Der Agent liest danach dein echtes Inventar aus der Minecraft-Bridge, vergleicht es fortlaufend mit der Materialliste und protokolliert erkannte Guthabenwerte lokal. Er wechselt niemals selbstständig auf eine andere Farm.
 
@@ -23,7 +23,7 @@ python agent/agent.py --token-file "PFAD/ZUR/INSTANZ/.minecraft/config/autoactio
   --challenge-farm "Iron Farm" --challenge-schematic "PFAD/iron-farm.schem"
 ```
 
-Optional lässt sich der Speicherort mit `--challenge-db "PFAD/challenge.sqlite"` ändern. Das ist ein read-only Planungsmonitor: Er baut nicht automatisch und tätigt keine Käufe oder Verkäufe. Live-AH-Preise werden noch nicht automatisch in den Kostenplan übernommen.
+Optional lässt sich der Speicherort mit `--challenge-db "PFAD/challenge.sqlite"` ändern. Das ist ein read-only Planungsmonitor: Er baut nicht automatisch und tätigt keine Käufe oder Verkäufe. Bereits sichtbar erfasste AH-Angebote können als Preis-Hinweise in den Materialplan einfließen; fehlende oder unlesbare Preise bleiben offen. Der Monitor verwendet standardmäßig 10B als Ziel.
 
 
 ## Farm-Challenge – Economy Planner (erste Ausbaustufe)
@@ -41,7 +41,7 @@ print(rank_trades([
 ]))
 ```
 
-Die Ausgabe markiert, ob ein Trade nach den eingegebenen Zahlen profitabel wäre. Das ist noch keine Live-Marktanalyse: Die bestehende Economy-Bridge muss sichtbare AH-/Shop-Listings erst strukturiert in diesen Planer einspeisen. Serverregeln und menschliche Bestätigung bleiben maßgeblich.
+Die Ausgabe markiert, ob ein Trade nach den eingegebenen Zahlen profitabel wäre. Das ist noch keine Live-Marktanalyse: Die sichtbaren AH-Listings werden als Momentaufnahme genutzt; Preise müssen vor einer späteren Kaufentscheidung erneut geprüft werden. Serverregeln und menschliche Bestätigung bleiben maßgeblich.
 
 ### 10B-Ziel in sieben Tagen prüfen
 
@@ -95,13 +95,11 @@ Das ist eine lokale Planungs- und Protokollierungsstufe, kein autonomer Handels-
 
 Beim ersten Betreten einer Serveradresse oder Einzelspielerwelt fragt der Agent einmal /bal ab und speichert das Ergebnis in seiner lokalen SQLite-Datenbank. Der Server wird als Economy-Server, Server ohne erkanntes Geldsystem oder unbekannt klassifiziert.
 
-Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Die zuletzt sichtbar erfassten AH-Listings werden im 1B-Monitor als Preis-Hinweise genutzt: Für jedes Item wird aus den erkannten sichtbaren Angeboten der niedrigste lesbare Preis übernommen. Unlesbare oder fehlende Preise bleiben unbekannt; es werden keine Preise geschätzt. Da die Erfassung eine Momentaufnahme ist, müssen Preise vor einer Kaufentscheidung erneut geprüft werden. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
+Wenn Economy Assistant aktiviert ist, untersucht er /ah, /shop und /baltop einmalig pro Server. Er speichert GUI-Titel, Menütyp und eine Stichprobe sichtbarer Listings inklusive sichtbarer Lore-Zeilen und erkannter Währungsschnipsel. Diese Erkundung ist lesend: AutoAction kauft keine Items und bestätigt keine Kaufdialoge. Die zuletzt sichtbar erfassten AH-Listings werden im Challenge-Monitor als Preis-Hinweise genutzt: Für jedes Item wird aus den erkannten sichtbaren Angeboten der niedrigste lesbare Preis übernommen. Unlesbare oder fehlende Preise bleiben unbekannt; es werden keine Preise geschätzt. Da die Erfassung eine Momentaufnahme ist, müssen Preise vor einer Kaufentscheidung erneut geprüft werden. Der Economy-Status erscheint auch im Economy-Bereich des ALT-GR-Menüs.
 
 ## AutoSell
 
-AutoSell verarbeitet nur geöffnete Container-Menüs, deren Titel eindeutig sell, verkauf oder verkaufen enthält. Normale Kisten und Shop-Menüs werden nicht automatisch geleert. Die Mod verschiebt geeignete Inventarstapel in freie mittlere Slots und prüft die Verschiebung vor dem Schließen des Menüs.
-
-Die Funktion schützt bekannte Werkzeuge, Rüstung, Totems und mehrere wertvolle Items. Sie hat noch keine konfigurierbare Whitelist und kann daher weiterhin Materialien verkaufen, die der Spieler behalten wollte. Auf Servern mit anders benannten Sell-GUIs muss die Erkennung angepasst werden.
+AutoSell verarbeitet nur geöffnete Container-Menüs, deren Titel eindeutig `sell`, `verkauf` oder `verkaufen` enthält. Normale Kisten und Shop-Menüs werden nicht automatisch geleert. Standardmäßig werden ausschließlich explizit freigegebene Farmprodukte (Kürbis, Melone, Zuckerrohr, Kaktus, Bambus und Kelp) übertragen. Erze/Barren, Nahrung, Werkzeuge, Rüstung und Baumaterial sind standardmäßig ausgeschlossen. Eine Erweiterung ist nur über eine ausdrücklich übergebene Item-ID-Allowlist vorgesehen. Die Funktion bleibt von einem geöffneten Sell-Menü und aktiviertem AutoSell abhängig; Server mit anders benannten Menüs benötigen eine passende Erkennung.
 
 ## Mob Combat
 
@@ -185,4 +183,4 @@ python -m unittest test_schematic_builder -v
 - Die 10B/7-Tage-Zielrate wird im Challenge-Monitor aus dem zuletzt sichtbaren Kontostand berechnet. Sie ist eine Sollrate, keine Einnahmenprognose.
 
 
-Der Live-Challenge-Monitor verwendet standardmäßig 10B als Ziel. Mit `--challenge-target` kann ein anderes Ziel explizit gesetzt werden. Der eigenständige CLI-Planer behält aus Kompatibilitätsgründen 1B als Standard und unterstützt `--target-balance 10B`.
+Der Live-Challenge-Monitor verwendet standardmäßig 10B als Ziel. Mit `--challenge-target "10B"` lässt sich das Ziel explizit setzen. Der eigenständige CLI-Planer behält aus Kompatibilitätsgründen 1B als Standard und unterstützt `--target-balance 10B`.
