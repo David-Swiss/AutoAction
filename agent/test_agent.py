@@ -3,10 +3,31 @@ import unittest
 from pathlib import Path
 
 from agent import (ExperienceMemory, validate_decision, position_of, safe_fallback,
-                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text)
+                   container_click_payload, sell_menu_transfer_plan, classify_economy_message, mob_combat_decision, extract_price_text, aggregate_inventory, challenge_plan_signature)
 
 
 class AgentDecisionTests(unittest.TestCase):
+    def test_aggregates_observed_inventory_stacks_and_ignores_bad_values(self):
+        inventory = [
+            {"id": "minecraft:iron_ingot", "count": 32},
+            {"id": "minecraft:iron_ingot", "count": 16},
+            {"id": "minecraft:air", "count": 0},
+            {"id": "minecraft:stone", "count": -3},
+            {"id": "minecraft:diamond", "count": True},
+            "invalid",
+        ]
+        self.assertEqual(aggregate_inventory(inventory), {"minecraft:iron_ingot": 48})
+
+    def test_challenge_plan_signature_tracks_material_and_progress_changes(self):
+        first = {"farm": "Iron Farm", "required_materials": {"materials": [
+            {"item": "minecraft:iron_block", "required": 10, "available": 2, "missing": 8}]},
+            "balance_progress": {"progress_percent": "10.00"}}
+        changed = {"farm": "Iron Farm", "required_materials": {"materials": [
+            {"item": "minecraft:iron_block", "required": 10, "available": 3, "missing": 7}]},
+            "balance_progress": {"progress_percent": "10.00"}}
+        self.assertNotEqual(challenge_plan_signature(first), challenge_plan_signature(changed))
+        self.assertEqual(challenge_plan_signature(first), challenge_plan_signature(first))
+
     def test_extracts_visible_currency_from_market_lore(self):
         self.assertEqual(extract_price_text(["", "Preis: $1,250"]), "$1,250")
         self.assertEqual(extract_price_text(["Kostet 250 Coins"]), "250 Coins")
