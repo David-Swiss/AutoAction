@@ -74,3 +74,18 @@ Ein erfolgreicher CI-Build beweist die Kompilierung und automatisierte Tests, ni
 ## Modrinth-Veröffentlichung
 
 Der Release-Workflow kann fertige Beta-JARs automatisch zu Modrinth hochladen. Dafür müssen im GitHub-Repository unter **Settings → Secrets and variables → Actions** ein Secret `MODRINTH_TOKEN` und eine Variable `MODRINTH_PROJECT_ID` gesetzt sein. Ohne beide Werte wird der Modrinth-Schritt übersprungen; GitHub-Releases und Builds bleiben davon unabhängig. Die Modrinth-Projektseite muss vorher angelegt und freigegeben sein. Die Veröffentlichung ist als Beta markiert, bis die Funktionen zusätzlich in Minecraft 26.3 praktisch getestet wurden.
+
+## Steuerzentrale
+
+Mit **Rechte Alt (AltGr)** öffnest du die AutoAction-Steuerzentrale. Links wechselst du zwischen den Kategorien, in der Mitte aktivierst du verfügbare Module und rechts siehst du – bei genügend Fensterbreite – den Live-Status. Nicht verfügbare Funktionen sind ausdrücklich als **GEPLANT** markiert und lassen sich nicht versehentlich aktivieren.
+
+Jede Moduländerung wird in `config/autoaction.properties` gespeichert. **ALLE MODULE AUS** deaktiviert die AutoAction-Module. Der lokale Agent wird beim Spielstart nicht mehr ungefragt eingeschaltet: Aktiviere **KI-Agent** und bei gewünschter Bewegung zusätzlich **AutoWalk** selbst.
+
+## Veröffentlichung
+
+Die vorbereitete Version ist **0.1.3-beta** für Fabric auf Minecraft 26.3 und Java 25. Vor dem Upload müssen im GitHub-Repository unter **Settings → Secrets and variables → Actions** gesetzt sein:
+
+- Secret `MODRINTH_TOKEN`: persönlicher Modrinth-API-Token.
+- Variable `MODRINTH_PROJECT_ID`: Projekt-ID der zuvor angelegten AutoAction-Projektseite.
+
+Der Release-Workflow erstellt das GitHub-Release und lädt die JAR nur dann zusätzlich zu Modrinth hoch, wenn beide Werte vorhanden sind. Die Modrinth-Projektseite und ihre Moderationsfreigabe werden nicht automatisch angelegt.
