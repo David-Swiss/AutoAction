@@ -67,7 +67,7 @@ public final class AgentProcessManager {
                 extractAgent();
                 List<String> python = findPython();
                 if (python == null) {
-                    status = "Python fehlt – Agent nicht gestartet";
+                    status = "Python 3.10+ fehlt – bitte installieren";
                     waitBeforeRetry();
                     continue;
                 }
@@ -78,6 +78,7 @@ public final class AgentProcessManager {
                 }
 
                 var command = new java.util.ArrayList<>(python);
+                command.add("-u");
                 command.add(AGENT_DIR.resolve("agent.py").toString());
                 command.add("--token-file");
                 command.add(TOKEN_FILE.toString());
@@ -129,15 +130,17 @@ public final class AgentProcessManager {
                 ? List.of(List.of("py", "-3"), List.of("python"), List.of("python3"))
                 : List.of(List.of("python3"), List.of("python"));
         for (List<String> candidate : candidates) {
+            Process probe = null;
             try {
                 var probeCommand = new java.util.ArrayList<>(candidate);
-                probeCommand.add("--version");
-                Process probe = new ProcessBuilder(probeCommand)
-                        .redirectErrorStream(true).start();
-                if (probe.waitFor(3, TimeUnit.SECONDS) && probe.exitValue() == 0) return candidate;
-                probe.destroyForcibly();
+                probeCommand.add("-c");
+                probeCommand.add("import sys; print('%d.%d' % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 10) else 1)");
+                probe = new ProcessBuilder(probeCommand).redirectErrorStream(true).start();
+                if (probe.waitFor(4, TimeUnit.SECONDS) && probe.exitValue() == 0) return candidate;
             } catch (Exception ignored) {
                 // Try the next standard interpreter name.
+            } finally {
+                if (probe != null && probe.isAlive()) probe.destroyForcibly();
             }
         }
         return null;
