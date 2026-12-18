@@ -31,6 +31,7 @@ public final class AutoUpdater {
     private static final Path UPDATE_DIR = FabricLoader.getInstance().getConfigDir().resolve("autoaction").resolve("updates");
     private static final Path LOG = UPDATE_DIR.resolve("updater.log");
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
+    private static volatile Thread worker;
     private static volatile boolean enabled = true;
     private static volatile String status = "Updater wartet";
 
@@ -42,8 +43,13 @@ public final class AutoUpdater {
     public static void setEnabled(boolean value) {
         enabled = value;
         AutoActionConfig.setUpdaterEnabled(value);
-        if (value) start();
-        else status = "Deaktiviert";
+        if (value) {
+            start();
+        } else {
+            status = "Deaktiviert";
+            Thread active = worker;
+            if (active != null) active.interrupt();
+        }
     }
 
     public static void start() {
@@ -54,10 +60,23 @@ public final class AutoUpdater {
         }
         if (!RUNNING.compareAndSet(false, true)) return;
         Thread thread = new Thread(() -> {
-            try { checkAndInstall(); }
-            finally { RUNNING.set(false); }
+            try {
+                while (enabled) {
+                    checkAndInstall();
+                    if (!enabled || status.startsWith("Version ") && status.contains("geladen")) break;
+                    status = "Nächste Prüfung in 6 Stunden";
+                    Thread.sleep(Duration.ofHours(6).toMillis());
+                }
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            } finally {
+                worker = null;
+                RUNNING.set(false);
+                if (enabled) start();
+            }
         }, "AutoAction-Updater");
         thread.setDaemon(true);
+        worker = thread;
         thread.start();
     }
 
@@ -131,6 +150,9 @@ public final class AutoUpdater {
             if (!enabled) { Files.deleteIfExists(staged); status = "Deaktiviert"; return; }
             launchInstaller(currentJar, staged);
             status = "Version " + remoteVersion + " geladen – Neustart zum Installieren";
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            status = enabled ? "Prüfung unterbrochen" : "Deaktiviert";
         } catch (java.net.http.HttpTimeoutException exception) {
             status = "Update-Server antwortet nicht";
         } catch (IOException exception) {
@@ -183,8 +205,15 @@ public final class AutoUpdater {
     }
 
     private static URI safeReleaseUri(String value) throws IOException {
-        if (!value.startsWith(RELEASE_ASSET_PREFIX)) throw new IOException("Ungültige Release-URL");
-        return URI.create(value);
+        final URI uri;
+        try { uri = URI.create(value); }
+        catch (IllegalArgumentException exception) { throw new IOException("Ungültige Release-URL", exception); }
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || !"github.com".equalsIgnoreCase(uri.getHost())
+                || !uri.getPath().startsWith("/David-Swiss/AutoAction/releases/download/")) {
+            throw new IOException("Ungültige Release-URL");
+        }
+        return uri;
     }
 
     private static String findHash(String checksumText, String fileName) {
