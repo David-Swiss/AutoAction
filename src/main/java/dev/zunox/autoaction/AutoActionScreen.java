@@ -93,7 +93,7 @@ public final class AutoActionScreen extends Screen {
         int l = left(), t = top(), w = panelW(), h = panelH();
         g.fill(l + 18, t + 17, l + 21, t + 48, ACCENT);
         g.text(font, "AUTOACTION", l + 32, t + 17, TEXT, false);
-        g.text(font, "AUTONOMOUS CONTROL CENTER", l + 32, t + 35, MUTED, false);
+        g.text(font, "LOKALE KI  •  MINECRAFT 26.3", l + 32, t + 35, MUTED, false);
 
         int active = 0;
         for (String id : AutoActionModules.all().keySet()) if (AutoActionModules.implemented(id) && AutoActionModules.enabled(id)) active++;
@@ -104,7 +104,7 @@ public final class AutoActionScreen extends Screen {
         drawModules(g, mouseX, mouseY);
         if (showStatus()) drawStatus(g);
         g.text(font, "AUTOACTION  •  " + "26.3", l + 18, t + h - 29, MUTED, false);
-        drawAction(g, l + w - 206, t + h - 37, 184, 25, "ALLE STOPPEN", true,
+        drawAction(g, l + w - 206, t + h - 37, 184, 25, "ALLE MODULE AUS", true,
                 mouseX, mouseY);
         g.text(font, "ESC  SCHLIESSEN", l + w - 355, t + h - 29, MUTED, false);
     }
@@ -144,10 +144,15 @@ public final class AutoActionScreen extends Screen {
             g.fill(x, cy, x + w, cy + 1, BORDER);
             g.text(font, module.name(), x + 13, cy + 11, TEXT, false);
             drawWrapped(g, module.description(), x + 13, cy + 29, Math.max(60, w - 105), 2, MUTED);
-            drawSwitch(g, x + w - 58, cy + 17, enabled);
-            String stateLabel = available ? (enabled ? "AN" : "AUS") : "GEPLANT";
-            g.text(font, stateLabel, x + w - (available ? 91 : 112), cy + 22,
-                    enabled ? ACCENT : MUTED, false);
+            if (available) {
+                String stateLabel = enabled ? "AN" : "AUS";
+                g.text(font, stateLabel, x + w - 91, cy + 22, enabled ? ACCENT : MUTED, false);
+                drawSwitch(g, x + w - 58, cy + 17, enabled);
+            } else {
+                int chipX = x + w - 91;
+                g.fill(chipX, cy + 17, chipX + 78, cy + 38, 0xFF303542);
+                g.text(font, "GEPLANT", chipX + 8, cy + 23, MUTED, false);
+            }
         }
         if (visibleModules.isEmpty()) {
             g.text(font, "Keine Module in dieser Kategorie.", x + 8, y + 12, MUTED, false);
