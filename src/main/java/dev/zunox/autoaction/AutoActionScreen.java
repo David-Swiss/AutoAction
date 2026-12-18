@@ -132,7 +132,7 @@ public final class AutoActionScreen extends Screen {
     private void drawModules(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int x = mainX(), y = mainY(), w = mainW();
         g.text(font, categoryLabel(selected).toUpperCase(), x, top() + 78, TEXT, false);
-        g.text(font, visibleModules.size() + " MODULE  •  KLICKE ZUM AKTIVIEREN", x, top() + 91, MUTED, false);
+        g.text(font, visibleModules.size() + " MODULE  •  MODULE UND STATUS", x, top() + 91, MUTED, false);
         refreshModules();
         for (int i = 0; i < moduleRows() && moduleOffset + i < visibleModules.size(); i++) {
             AutoActionModules.Module module = visibleModules.get(moduleOffset + i);
