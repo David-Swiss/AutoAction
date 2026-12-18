@@ -53,9 +53,12 @@ jobs:
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: release/autoaction-${{ steps.version.outputs.version }}.jar
-          name: AutoAction v${{ steps.version.outputs.version }} for Minecraft 26.3
+          modrinth-name: AutoAction v${{ steps.version.outputs.version }} for Minecraft 26.3
           version: ${{ steps.version.outputs.version }}
           version-type: beta
+          changelog-file: CHANGELOG.md
           loaders: fabric
+          environment: client
           game-versions: 26.3
           java: 25
+          fail-mode: fail
