@@ -10,6 +10,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v6
@@ -44,3 +46,19 @@ jobs:
           name: AutoAction v${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: release/*
+      - name: Publish to Modrinth (optional)
+        if: ${{ vars.MODRINTH_PROJECT_ID != '' && env.MODRINTH_TOKEN != '' }}
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: release/autoaction-${{ steps.version.outputs.version }}.jar
+          modrinth-name: AutoAction v${{ steps.version.outputs.version }} for Minecraft 26.3
+          version: ${{ steps.version.outputs.version }}
+          version-type: beta
+          changelog-file: CHANGELOG.md
+          loaders: fabric
+          environment: client
+          game-versions: 26.3
+          java: 25
+          fail-mode: fail

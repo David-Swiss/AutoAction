@@ -12,30 +12,30 @@ public final class AutoActionModules {
     private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
 
     static {
-        register("ai_agent", "KI-Agent", "Bridge zum separat gestarteten lokalen Python-Agent und Ollama-Modell", Category.NAVIGATION);
-        register("auto_walk", "AutoWalk", "Enable local model movement and A* navigation for saved coordinate goals", Category.NAVIGATION);
-        register("hazard_scan", "Hazard Scanner", "Detects lava, gravel, falling blocks and unsafe terrain", Category.NAVIGATION);
-        register("auto_mine", "AutoMine", "Selects a suitable hotbar tool and targets directly visible nearby ores", Category.PLAYER);
-        register("auto_farm", "AutoFarm", "Finds and harvests directly visible mature vanilla crops", Category.PLAYER);
-        register("auto_fishing", "AutoFishing", "Detect a fish bite and reel in automatically", Category.PLAYER);
-        register("auto_right_click", "AutoRightClick", "Repeat the normal use action", Category.PLAYER);
-        register("auto_sneak", "AutoSneak", "Keep the normal sneak action active", Category.PLAYER);
-        register("auto_eat", "AutoEat", "Automatically eat suitable hotbar food when hungry", Category.PLAYER);
-        register("food_manager", "Food Manager", "Monitor food reserves and warn about low supplies", Category.INVENTORY);
-        register("food_production", "Food Production Planner", "Warn when food supplies need replenishing", Category.INVENTORY);
-        register("health_manager", "Health Manager", "Monitor health and hunger and warn about critical states", Category.SAFETY);
-        register("auto_totem", "AutoTotem", "Equip a carried totem into the offhand and warn when none is available", Category.INVENTORY);
-        register("durability_alert", "Durability Alert", "Warn when inventory equipment is close to breaking", Category.SAFETY);
-        register("auto_sell", "AutoSell", "Inventory helper for compatible sell menus", Category.INVENTORY);
-        register("economy_assistant", "Economy Assistant", "Inspect /ah, /shop and /baltop once per server without purchases", Category.ECONOMY);
-        register("mob_combat", "Mob Combat", "Defend against nearby hostile mobs; never target players or passive mobs", Category.COMBAT);
-        register("skill_tree", "Skill Tree", "Show unlocked survival, combat and economy skills", Category.PROGRESSION);
-        register("auto_elytra", "AutoElytra", "PLANNED – Elytra flight controller is not implemented yet", Category.MOVEMENT);
-        register("auto_boat", "AutoBoat", "PLANNED – boat steering controller is not implemented yet", Category.MOVEMENT);
-        register("auto_escape", "AutoEscape", "Automatically moves away from nearby players using a checked safe step", Category.SAFETY);
-        register("coordinates", "Coordinates", "PLANNED – coordinate HUD overlay is not implemented yet", Category.HUD);
-        register("keystrokes", "Keystrokes", "PLANNED – keystrokes HUD overlay is not implemented yet", Category.HUD);
-        register("fps", "FPS Counter", "PLANNED – FPS HUD overlay is not implemented yet", Category.HUD);
+        register("ai_agent", "KI-Agent", "Verbindet Minecraft mit dem lokalen Python-Agenten und Ollama.", Category.NAVIGATION);
+        register("auto_walk", "AutoWalk", "Erlaubt dem Agenten Bewegung und lokale A*-Navigation zu gespeicherten Zielen.", Category.NAVIGATION);
+        register("hazard_scan", "Hazard Scanner", "Erkennt Lava, Kies, fallende Blöcke und gefährliches Gelände.", Category.NAVIGATION);
+        register("auto_mine", "AutoMine", "Wählt ein passendes Werkzeug und baut direkt sichtbare Erze in der Nähe ab.", Category.PLAYER);
+        register("auto_farm", "AutoFarm", "Erntet sichtbare, reife Standardfeldfrüchte.", Category.PLAYER);
+        register("auto_fishing", "AutoFishing", "Erkennt einen Fischbiss und holt die Angel automatisch ein.", Category.PLAYER);
+        register("auto_right_click", "AutoRightClick", "Wiederholt die normale Benutzen-Aktion.", Category.PLAYER);
+        register("auto_sneak", "AutoSneak", "Hält die Schleichen-Aktion aktiv.", Category.PLAYER);
+        register("auto_eat", "AutoEat", "Isst geeignete Nahrung aus der Hotbar, wenn nötig.", Category.PLAYER);
+        register("food_manager", "Food Manager", "Überwacht Nahrungsvorräte und warnt bei knappem Bestand.", Category.INVENTORY);
+        register("food_production", "Food Production Planner", "Meldet, wenn Nahrungsvorräte aufgefüllt werden sollten.", Category.INVENTORY);
+        register("health_manager", "Health Manager", "Überwacht Gesundheit und Hunger und meldet kritische Zustände.", Category.SAFETY);
+        register("auto_totem", "AutoTotem", "Rüstet ein vorhandenes Totem in der Zweithand aus.", Category.INVENTORY);
+        register("durability_alert", "Durability Alert", "Warnt vor fast beschädigter Ausrüstung.", Category.SAFETY);
+        register("auto_sell", "AutoSell", "Inventarhilfe für eindeutig erkannte Verkaufsmenüs.", Category.INVENTORY);
+        register("economy_assistant", "Economy Assistant", "Untersucht /ah, /shop und /baltop lesend – ohne Käufe.", Category.ECONOMY);
+        register("mob_combat", "Mob Combat", "Optionale Abwehr naher feindlicher Mobs; keine Spieler oder friedlichen Tiere als Ziele.", Category.COMBAT);
+        register("skill_tree", "Skill Tree", "Zeigt anhand beobachteter Daten freigeschaltete Fähigkeiten.", Category.PROGRESSION);
+        register("auto_elytra", "AutoElytra", "PLANNED – Elytra-Steuerung ist noch nicht verfügbar.", Category.MOVEMENT);
+        register("auto_boat", "AutoBoat", "PLANNED – Bootssteuerung ist noch nicht verfügbar.", Category.MOVEMENT);
+        register("auto_escape", "AutoEscape", "Bewegt sich mit geprüften Schritten von nahen Spielern weg.", Category.SAFETY);
+        register("coordinates", "Coordinates", "PLANNED – Koordinatenanzeige ist noch nicht verfügbar.", Category.HUD);
+        register("keystrokes", "Keystrokes", "PLANNED – Tastenanzeige ist noch nicht verfügbar.", Category.HUD);
+        register("fps", "FPS Counter", "PLANNED – FPS-Anzeige ist noch nicht verfügbar.", Category.HUD);
     }
 
     private AutoActionModules() {}

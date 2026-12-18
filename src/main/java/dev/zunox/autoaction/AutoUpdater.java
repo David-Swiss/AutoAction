@@ -30,22 +30,61 @@ public final class AutoUpdater {
     private static final String RELEASE_ASSET_PREFIX = "https://github.com/David-Swiss/AutoAction/releases/download/";
     private static final Path UPDATE_DIR = FabricLoader.getInstance().getConfigDir().resolve("autoaction").resolve("updates");
     private static final Path LOG = UPDATE_DIR.resolve("updater.log");
-    private static final AtomicBoolean STARTED = new AtomicBoolean();
+    private static final AtomicBoolean RUNNING = new AtomicBoolean();
+    private static volatile Thread worker;
+    private static volatile boolean enabled = true;
     private static volatile String status = "Updater wartet";
 
     private AutoUpdater() {}
 
     public static String status() { return status; }
+    public static boolean enabled() { return enabled; }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        AutoActionConfig.setUpdaterEnabled(value);
+        if (value) {
+            start();
+        } else {
+            status = "Deaktiviert";
+            Thread active = worker;
+            if (active != null) active.interrupt();
+        }
+    }
 
     public static void start() {
-        if (!STARTED.compareAndSet(false, true)) return;
-        Thread thread = new Thread(AutoUpdater::checkAndInstall, "AutoAction-Updater");
+        enabled = AutoActionConfig.updaterEnabled();
+        if (!enabled) {
+            status = "Deaktiviert";
+            return;
+        }
+        if (!RUNNING.compareAndSet(false, true)) return;
+        Thread thread = new Thread(() -> {
+            try {
+                while (enabled) {
+                    checkAndInstall();
+                    if (!enabled || Thread.currentThread().isInterrupted()
+                            || status.startsWith("Version ") && status.contains("geladen")) break;
+                    status = "Nächste Prüfung in 6 Stunden";
+                    Thread.sleep(Duration.ofHours(6).toMillis());
+                }
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            } finally {
+                boolean restartRequested = enabled && Thread.currentThread().isInterrupted();
+                worker = null;
+                RUNNING.set(false);
+                if (restartRequested) start();
+            }
+        }, "AutoAction-Updater");
         thread.setDaemon(true);
+        worker = thread;
         thread.start();
     }
 
     private static void checkAndInstall() {
         try {
+            if (!enabled) { status = "Deaktiviert"; return; }
             Files.createDirectories(UPDATE_DIR);
             status = "Suche nach Updates";
             HttpClient client = HttpClient.newBuilder()
@@ -79,6 +118,7 @@ public final class AutoUpdater {
             String jarName = string(jarAsset, "name", "");
             URI jarUri = safeReleaseUri(string(jarAsset, "browser_download_url", ""));
             URI checksumUri = safeReleaseUri(string(checksumAsset, "browser_download_url", ""));
+            if (!enabled) { status = "Deaktiviert"; return; }
             status = "Lade Version " + remoteVersion;
             byte[] checksumBytes = getBytes(client, checksumUri, 64 * 1024);
             String expectedHash = findHash(new String(checksumBytes, java.nio.charset.StandardCharsets.UTF_8), jarName);
@@ -95,6 +135,7 @@ public final class AutoUpdater {
             Path staged = UPDATE_DIR.resolve("autoaction-" + remoteVersion + ".jar");
             Path partial = UPDATE_DIR.resolve("download.part");
             download(client, jarUri, partial, 128L * 1024 * 1024);
+            if (!enabled) { Files.deleteIfExists(partial); status = "Deaktiviert"; return; }
             String actualHash = sha256(partial);
             if (!MessageDigest.isEqual(expectedHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
                     actualHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
@@ -102,9 +143,18 @@ public final class AutoUpdater {
                 status = "Update abgelehnt: SHA-256 stimmt nicht";
                 return;
             }
-            Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            validateDownloadedJar(partial, remoteVersion);
+            try {
+                Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (!enabled) { Files.deleteIfExists(staged); status = "Deaktiviert"; return; }
             launchInstaller(currentJar, staged);
             status = "Version " + remoteVersion + " geladen – Neustart zum Installieren";
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            status = enabled ? "Prüfung unterbrochen" : "Deaktiviert";
         } catch (java.net.http.HttpTimeoutException exception) {
             status = "Update-Server antwortet nicht";
         } catch (IOException exception) {
@@ -157,8 +207,15 @@ public final class AutoUpdater {
     }
 
     private static URI safeReleaseUri(String value) throws IOException {
-        if (!value.startsWith(RELEASE_ASSET_PREFIX)) throw new IOException("Ungültige Release-URL");
-        return URI.create(value);
+        final URI uri;
+        try { uri = URI.create(value); }
+        catch (IllegalArgumentException exception) { throw new IOException("Ungültige Release-URL", exception); }
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+                || !"github.com".equalsIgnoreCase(uri.getHost())
+                || !uri.getPath().startsWith("/David-Swiss/AutoAction/releases/download/")) {
+            throw new IOException("Ungültige Release-URL");
+        }
+        return uri;
     }
 
     private static String findHash(String checksumText, String fileName) {
@@ -178,6 +235,25 @@ public final class AutoUpdater {
             while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
         return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static void validateDownloadedJar(Path path, String expectedVersion) throws IOException {
+        try (JarFile jar = new JarFile(path.toFile())) {
+            ZipEntry entry = jar.getEntry("fabric.mod.json");
+            if (entry == null) throw new IOException("Update enthält keine Fabric-Mod-Metadaten");
+            try (InputStream input = jar.getInputStream(entry)) {
+                JsonObject metadata = JsonParser.parseReader(new java.io.InputStreamReader(
+                        input, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                if (!"autoaction".equals(string(metadata, "id", "")))
+                    throw new IOException("Update ist nicht die AutoAction-Mod");
+                if (!expectedVersion.equals(cleanVersion(string(metadata, "version", ""))))
+                    throw new IOException("Versionsnummer im JAR stimmt nicht mit dem Release überein");
+                if (!metadata.has("entrypoints") || !metadata.getAsJsonObject("entrypoints").has("client"))
+                    throw new IOException("Update besitzt keinen Fabric-Client-Entrypoint");
+            }
+        } catch (com.google.gson.JsonParseException | IllegalStateException exception) {
+            throw new IOException("Fabric-Mod-Metadaten im Update sind ungültig", exception);
+        }
     }
 
     private static Path locateCurrentJar() throws IOException {

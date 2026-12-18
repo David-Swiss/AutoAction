@@ -22,7 +22,7 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 | Essen und Sicherheitsüberwachung | Implementiert – teilweise | AutoEat, AutoTotem, Hazard Scanner, Food Manager und Stopps bei mehreren Risiken vorhanden. Vollständiges Gesundheits- und Vorratsmanagement fehlt. |
 | Inventar und Ausrüstung | Implementiert – teilweise | Inventar-/Rüstungsbeobachtung und AutoTotem. Automatisches Sortieren, Reparieren, Hotbar-Management und umfassendes Ausrüsten fehlen. |
 | Erfahrungsdaten | Implementiert – teilweise | Lokales SQLite-Protokoll für Beobachtungen, Fehler, Aufgaben, Wegpunkte und Serverprofile. Kein Training von Modellgewichten. |
-| Aufgabenfortsetzung | Implementiert – teilweise | Aktives Koordinatenziel und Wegpunkte werden lokal gespeichert. Allgemeine Langzeit-Aufgabenplanung fehlt. |
+| Aufgabenfortsetzung | Implementiert – teilweise | Aktives Koordinatenziel und Wegpunkte werden lokal gespeichert. Ein AltoClef-inspirierter Ressourcen-Katalog priorisiert beobachtete Defizite; die automatische Ausführung der Ressourcen-Aufgaben fehlt. |
 | Crafting und Smelting | Implementiert – teilweise | Deterministische Rezept-/Materialplanung vorhanden; GUI-Ausführung und Ofensteuerung fehlen. |
 | Automatische Inventarverwaltung | Geplant | Sortieren, Transfer, Platzmanagement und Item-Prioritäten fehlen. |
 | AutoSell | Implementiert – teilweise | Python-Agent verarbeitet klar betitelte Sell-GUIs und prüft Transfers; keine konfigurierbare Item-Whitelist und noch keine In-Game-Tests. |
@@ -34,6 +34,7 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 | Nether-Erkundung und Festungssuche | Geplant | Portalreise, sichere Navigation und Struktur-Erkennung fehlen. |
 | Stronghold- und Endportal-Suche | Geplant | Enderaugen-Navigation, Stronghold-Erkennung und Portalaktivierung fehlen. |
 | End-Progression | Geplant | Vollständige Endgame-Planung und Abschlussprüfung fehlen. |
+| Notfall-Priorisierung | Implementiert – teilweise | Der Python-Planer erkennt mehrere kritische Beobachtungen und unterdrückt normale Aufgaben; eine aktive, getestete Flucht- und Rettungslogik ist damit noch nicht umgesetzt. |
 | Alternative Strategien nach Fehlern | Implementiert – teilweise | Bewegungsfehler werden protokolliert; automatische Fehlerursachenanalyse und robuste Wiederherstellungsstrategien fehlen. |
 | Economy-Erkennung | Implementiert – teilweise | /bal wird einmal pro Server geprüft und lokal gespeichert. Mit aktivem Economy Assistant werden /ah, /shop und /baltop lesend untersucht; sichtbare Lore-Zeilen und Währungsschnipsel werden erfasst. Preisnormalisierung, Marktvergleich und Profitstrategie fehlen. |
 | Mob Combat | Implementiert – Prototyp | Optionales Zielen auf nahe feindliche Mobs, Angriff mit bereits gehaltener Waffe und Schildblock unter Druck. Keine Spielerziele; keine Boss-/Fernkampfstrategie; In-Game-Test fehlt. |
@@ -58,5 +59,11 @@ Eine erfolgreiche Kompilierung ist nur ein Build-Test und kein Nachweis für kor
 - Lokale SQLite-Erfahrungsdatenbank.
 - Lokaler A*-Prototyp und Fortschrittsplaner.
 - CI mit Python-Tests und Gradle-Build.
+
+## Veröffentlichung
+
+- Modrinth-Upload ist im GitHub-Release-Workflow optional vorbereitet.
+- Erforderlich sind das GitHub-Secret `MODRINTH_TOKEN` und die Repository-Variable `MODRINTH_PROJECT_ID`.
+- Modrinth-Releases werden als Beta markiert. Die Projektseite muss existieren; In-Game-Tests sind weiterhin erforderlich.
 
 Dieses Dokument ist der Statusmaßstab. Statusänderungen müssen durch Code und passende Tests belegt sein.
