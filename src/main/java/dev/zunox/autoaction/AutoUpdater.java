@@ -30,22 +30,40 @@ public final class AutoUpdater {
     private static final String RELEASE_ASSET_PREFIX = "https://github.com/David-Swiss/AutoAction/releases/download/";
     private static final Path UPDATE_DIR = FabricLoader.getInstance().getConfigDir().resolve("autoaction").resolve("updates");
     private static final Path LOG = UPDATE_DIR.resolve("updater.log");
-    private static final AtomicBoolean STARTED = new AtomicBoolean();
+    private static final AtomicBoolean RUNNING = new AtomicBoolean();
+    private static volatile boolean enabled = true;
     private static volatile String status = "Updater wartet";
 
     private AutoUpdater() {}
 
     public static String status() { return status; }
+    public static boolean enabled() { return enabled; }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        AutoActionConfig.setUpdaterEnabled(value);
+        if (value) start();
+        else status = "Deaktiviert";
+    }
 
     public static void start() {
-        if (!STARTED.compareAndSet(false, true)) return;
-        Thread thread = new Thread(AutoUpdater::checkAndInstall, "AutoAction-Updater");
+        enabled = AutoActionConfig.updaterEnabled();
+        if (!enabled) {
+            status = "Deaktiviert";
+            return;
+        }
+        if (!RUNNING.compareAndSet(false, true)) return;
+        Thread thread = new Thread(() -> {
+            try { checkAndInstall(); }
+            finally { RUNNING.set(false); }
+        }, "AutoAction-Updater");
         thread.setDaemon(true);
         thread.start();
     }
 
     private static void checkAndInstall() {
         try {
+            if (!enabled) { status = "Deaktiviert"; return; }
             Files.createDirectories(UPDATE_DIR);
             status = "Suche nach Updates";
             HttpClient client = HttpClient.newBuilder()
@@ -79,6 +97,7 @@ public final class AutoUpdater {
             String jarName = string(jarAsset, "name", "");
             URI jarUri = safeReleaseUri(string(jarAsset, "browser_download_url", ""));
             URI checksumUri = safeReleaseUri(string(checksumAsset, "browser_download_url", ""));
+            if (!enabled) { status = "Deaktiviert"; return; }
             status = "Lade Version " + remoteVersion;
             byte[] checksumBytes = getBytes(client, checksumUri, 64 * 1024);
             String expectedHash = findHash(new String(checksumBytes, java.nio.charset.StandardCharsets.UTF_8), jarName);
@@ -95,6 +114,7 @@ public final class AutoUpdater {
             Path staged = UPDATE_DIR.resolve("autoaction-" + remoteVersion + ".jar");
             Path partial = UPDATE_DIR.resolve("download.part");
             download(client, jarUri, partial, 128L * 1024 * 1024);
+            if (!enabled) { Files.deleteIfExists(partial); status = "Deaktiviert"; return; }
             String actualHash = sha256(partial);
             if (!MessageDigest.isEqual(expectedHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
                     actualHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
@@ -108,6 +128,7 @@ public final class AutoUpdater {
             } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
                 Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING);
             }
+            if (!enabled) { Files.deleteIfExists(staged); status = "Deaktiviert"; return; }
             launchInstaller(currentJar, staged);
             status = "Version " + remoteVersion + " geladen – Neustart zum Installieren";
         } catch (java.net.http.HttpTimeoutException exception) {
