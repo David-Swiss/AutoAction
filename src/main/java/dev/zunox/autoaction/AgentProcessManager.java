@@ -19,7 +19,7 @@ public final class AgentProcessManager {
     private static final Path TOKEN_FILE = FabricLoader.getInstance().getConfigDir().resolve("autoaction-agent.token");
     private static final Path LOG_FILE = AGENT_DIR.resolve("agent.log");
     private static final List<String> RESOURCES = List.of(
-            "agent.py", "pathfinding.py", "progression.py", "recipes.py", "skills.py", "knowledge.json"
+            "agent.py", "pathfinding.py", "progression.py", "recipes.py", "skills.py", "survival_tasks.py", "knowledge.json"
     );
 
     private static volatile String status = "Agent wird vorbereitet";
