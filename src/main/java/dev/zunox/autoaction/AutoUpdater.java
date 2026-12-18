@@ -102,7 +102,12 @@ public final class AutoUpdater {
                 status = "Update abgelehnt: SHA-256 stimmt nicht";
                 return;
             }
-            Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            validateDownloadedJar(partial, remoteVersion);
+            try {
+                Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(partial, staged, StandardCopyOption.REPLACE_EXISTING);
+            }
             launchInstaller(currentJar, staged);
             status = "Version " + remoteVersion + " geladen – Neustart zum Installieren";
         } catch (java.net.http.HttpTimeoutException exception) {
@@ -178,6 +183,25 @@ public final class AutoUpdater {
             while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
         return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static void validateDownloadedJar(Path path, String expectedVersion) throws IOException {
+        try (JarFile jar = new JarFile(path.toFile())) {
+            ZipEntry entry = jar.getEntry("fabric.mod.json");
+            if (entry == null) throw new IOException("Update enthält keine Fabric-Mod-Metadaten");
+            try (InputStream input = jar.getInputStream(entry)) {
+                JsonObject metadata = JsonParser.parseReader(new java.io.InputStreamReader(
+                        input, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                if (!"autoaction".equals(string(metadata, "id", "")))
+                    throw new IOException("Update ist nicht die AutoAction-Mod");
+                if (!expectedVersion.equals(cleanVersion(string(metadata, "version", ""))))
+                    throw new IOException("Versionsnummer im JAR stimmt nicht mit dem Release überein");
+                if (!metadata.has("entrypoints") || !metadata.getAsJsonObject("entrypoints").has("client"))
+                    throw new IOException("Update besitzt keinen Fabric-Client-Entrypoint");
+            }
+        } catch (com.google.gson.JsonParseException | IllegalStateException exception) {
+            throw new IOException("Fabric-Mod-Metadaten im Update sind ungültig", exception);
+        }
     }
 
     private static Path locateCurrentJar() throws IOException {
