@@ -63,16 +63,18 @@ public final class AutoUpdater {
             try {
                 while (enabled) {
                     checkAndInstall();
-                    if (!enabled || status.startsWith("Version ") && status.contains("geladen")) break;
+                    if (!enabled || Thread.currentThread().isInterrupted()
+                            || status.startsWith("Version ") && status.contains("geladen")) break;
                     status = "Nächste Prüfung in 6 Stunden";
                     Thread.sleep(Duration.ofHours(6).toMillis());
                 }
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             } finally {
+                boolean restartRequested = enabled && Thread.currentThread().isInterrupted();
                 worker = null;
                 RUNNING.set(false);
-                if (enabled) start();
+                if (restartRequested) start();
             }
         }, "AutoAction-Updater");
         thread.setDaemon(true);
