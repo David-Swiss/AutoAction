@@ -96,8 +96,14 @@ public final class AutoActionScreen extends Screen {
         g.text(font, "LOKALE KI  •  MINECRAFT 26.3", l + 32, t + 35, MUTED, false);
 
         int active = 0;
-        for (String id : AutoActionModules.all().keySet()) if (AutoActionModules.implemented(id) && AutoActionModules.enabled(id)) active++;
-        String summary = active + " / " + AutoActionModules.all().size() + " MODULE AKTIV";
+        int available = 0;
+        for (String id : AutoActionModules.all().keySet()) {
+            if (AutoActionModules.implemented(id)) {
+                available++;
+                if (AutoActionModules.enabled(id)) active++;
+            }
+        }
+        String summary = active + " / " + available + " VERFÜGBARE MODULE AKTIV";
         g.text(font, summary, l + w - font.width(summary) - 20, t + 27, ACCENT, false);
 
         drawSidebar(g, mouseX, mouseY);
