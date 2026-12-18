@@ -48,9 +48,9 @@ public final class AutoActionScreen extends Screen {
     private int statusX() { return mainX() + mainW() + 14; }
     private int mainY() { return top() + 108; }
     private int mainBottom() { return top() + panelH() - footerH() - 12; }
-    private int moduleRowH() { return 42; }
+    private int moduleRowH() { return Math.min(42, Math.max(36, (mainBottom() - mainY() - 8) / 5)); }
     private int moduleRows() { return Math.max(1, (mainBottom() - mainY() - 8) / moduleRowH()); }
-    private int categoryRowH() { return 30; }
+    private int categoryRowH() { return Math.min(30, Math.max(22, (sideH() - 48) / Math.max(1, categoryRows()))); }
     private int categoryRows() { return AutoActionModules.Category.values().length; }
 
     private void refreshModules() {
@@ -128,14 +128,15 @@ public final class AutoActionScreen extends Screen {
             AutoActionModules.Category c = categories[i];
             int cy = sideY() + 38 + i * categoryRowH();
             boolean selectedRow = c == selected;
-            boolean hover = inside(mouseX, mouseY, x - 6, cy - 5, sideW() - 24, 30);
+            int rowH = categoryRowH();
+            boolean hover = inside(mouseX, mouseY, x - 6, cy - 4, sideW() - 24, rowH);
             if (selectedRow) {
-                g.fill(x - 7, cy - 5, x + sideW() - 30, cy + 25, 0xFF26352F);
-                g.fill(x - 7, cy - 5, x - 4, cy + 25, ACCENT);
+                g.fill(x - 7, cy - 4, x + sideW() - 30, cy + rowH - 4, 0xFF26352F);
+                g.fill(x - 7, cy - 4, x - 4, cy + rowH - 4, ACCENT);
             } else if (hover) {
-                g.fill(x - 7, cy - 5, x + sideW() - 30, cy + 25, CARD_HOVER);
+                g.fill(x - 7, cy - 4, x + sideW() - 30, cy + rowH - 4, CARD_HOVER);
             }
-            g.text(font, categoryLabel(c), x + 4, cy + 5, selectedRow ? ACCENT : TEXT, false);
+            g.text(font, categoryLabel(c), x + 4, cy + Math.max(2, (rowH - 10) / 2), selectedRow ? ACCENT : TEXT, false);
         }
     }
 
@@ -264,7 +265,7 @@ public final class AutoActionScreen extends Screen {
         }
         for (int i = 0; i < categoryRows() && i < AutoActionModules.Category.values().length; i++) {
             int cy = sideY() + 38 + i * categoryRowH();
-            if (inside(mouseX, mouseY, x - 7, cy - 5, sideW() - 24, 30)) {
+            if (inside(mouseX, mouseY, x - 7, cy - 4, sideW() - 24, categoryRowH())) {
                 selected = AutoActionModules.Category.values()[i];
                 refreshModules();
                 return true;
