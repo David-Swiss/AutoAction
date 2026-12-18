@@ -20,7 +20,6 @@ public final class AutoActionClient implements ClientModInitializer {
                 "key.autoaction.open_menu", InputConstants.Type.KEYBOARD, 230, category
         ));
         AutoActionConfig.load();
-        AutoActionModules.setEnabled("ai_agent", true);
         AgentBridge.start();
         AgentProcessManager.start();
         AutoUpdater.start();
