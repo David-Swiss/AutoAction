@@ -27,10 +27,6 @@ public final class AutoActionScreen extends Screen {
     private static final int OFF = 0xFF515968;
 
     private AutoActionModules.Category selected = AutoActionModules.Category.NAVIGATION;
-    private int moduleOffset;
-    private int categoryOffset;
-    private double moduleWheel;
-    private double categoryWheel;
     private List<AutoActionModules.Module> visibleModules = List.of();
 
     public AutoActionScreen() { super(Component.literal("AutoAction")); }
@@ -52,17 +48,16 @@ public final class AutoActionScreen extends Screen {
     private int statusX() { return mainX() + mainW() + 14; }
     private int mainY() { return top() + 108; }
     private int mainBottom() { return top() + panelH() - footerH() - 12; }
-    private int moduleRowH() { return 62; }
+    private int moduleRowH() { return 42; }
     private int moduleRows() { return Math.max(1, (mainBottom() - mainY() - 8) / moduleRowH()); }
-    private int categoryRowH() { return 36; }
-    private int categoryRows() { return Math.max(1, (sideH() - 62) / categoryRowH()); }
+    private int categoryRowH() { return 30; }
+    private int categoryRows() { return AutoActionModules.Category.values().length; }
 
     private void refreshModules() {
         visibleModules = AutoActionModules.all().values().stream()
                 .filter(m -> m.category() == selected)
                 .sorted(Comparator.comparing(AutoActionModules.Module::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
-        moduleOffset = Math.max(0, Math.min(moduleOffset, Math.max(0, visibleModules.size() - moduleRows())));
     }
 
     @Override
@@ -93,7 +88,8 @@ public final class AutoActionScreen extends Screen {
         int l = left(), t = top(), w = panelW(), h = panelH();
         g.fill(l + 18, t + 17, l + 21, t + 48, ACCENT);
         g.text(font, "AUTOACTION", l + 32, t + 17, TEXT, false);
-        g.text(font, "LOKALE KI  •  MINECRAFT 26.3", l + 32, t + 35, MUTED, false);
+        String agentBadge = "KI-AGENT: " + AgentProcessManager.status();
+        g.text(font, agentBadge, l + 32, t + 35, agentBadge.contains("läuft") ? ACCENT : MUTED, false);
 
         int active = 0;
         int available = 0;
@@ -119,9 +115,8 @@ public final class AutoActionScreen extends Screen {
         int x = sideX() + 12, y = sideY() + 14;
         g.text(font, "NAVIGATION", x, y, MUTED, false);
         AutoActionModules.Category[] categories = AutoActionModules.Category.values();
-        int start = Math.max(0, Math.min(categoryOffset, Math.max(0, categories.length - categoryRows())));
-        for (int i = 0; i < categoryRows() && start + i < categories.length; i++) {
-            AutoActionModules.Category c = categories[start + i];
+        for (int i = 0; i < categoryRows() && i < categories.length; i++) {
+            AutoActionModules.Category c = categories[i];
             int cy = sideY() + 38 + i * categoryRowH();
             boolean selectedRow = c == selected;
             boolean hover = inside(mouseX, mouseY, x - 6, cy - 5, sideW() - 24, 30);
@@ -140,13 +135,13 @@ public final class AutoActionScreen extends Screen {
         g.text(font, categoryLabel(selected).toUpperCase(), x, top() + 78, TEXT, false);
         g.text(font, visibleModules.size() + " MODULE  •  MODULE UND STATUS", x, top() + 91, MUTED, false);
         refreshModules();
-        for (int i = 0; i < moduleRows() && moduleOffset + i < visibleModules.size(); i++) {
-            AutoActionModules.Module module = visibleModules.get(moduleOffset + i);
+        for (int i = 0; i < moduleRows() && i < visibleModules.size(); i++) {
+            AutoActionModules.Module module = visibleModules.get(i);
             int cy = y + i * moduleRowH();
             boolean available = AutoActionModules.implemented(module.id());
             boolean enabled = available && AutoActionModules.enabled(module.id());
-            boolean hover = inside(mouseX, mouseY, x, cy, w, 54);
-            g.fill(x, cy, x + w, cy + 54, hover ? CARD_HOVER : CARD);
+            boolean hover = inside(mouseX, mouseY, x, cy, w, 38);
+            g.fill(x, cy, x + w, cy + 38, hover ? CARD_HOVER : CARD);
             g.fill(x, cy, x + w, cy + 1, BORDER);
             g.text(font, module.name(), x + 13, cy + 11, TEXT, false);
             drawWrapped(g, module.description(), x + 13, cy + 29, Math.max(60, w - 105), 2, MUTED);
@@ -162,11 +157,6 @@ public final class AutoActionScreen extends Screen {
         }
         if (visibleModules.isEmpty()) {
             g.text(font, "Keine Module in dieser Kategorie.", x + 8, y + 12, MUTED, false);
-        }
-        if (visibleModules.size() > moduleRows()) {
-            String scroll = (moduleOffset + 1) + "–" + Math.min(visibleModules.size(), moduleOffset + moduleRows())
-                    + " / " + visibleModules.size() + "  •  MAUSRAD";
-            g.text(font, scroll, x, mainBottom() - 2, MUTED, false);
         }
     }
 
@@ -254,22 +244,19 @@ public final class AutoActionScreen extends Screen {
         double mouseY = event.y();
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         int l = left(), t = top(), x = sideX() + 12;
-        int start = Math.max(0, Math.min(categoryOffset,
-                Math.max(0, AutoActionModules.Category.values().length - categoryRows())));
-        for (int i = 0; i < categoryRows() && start + i < AutoActionModules.Category.values().length; i++) {
+        for (int i = 0; i < categoryRows() && i < AutoActionModules.Category.values().length; i++) {
             int cy = sideY() + 38 + i * categoryRowH();
             if (inside(mouseX, mouseY, x - 7, cy - 5, sideW() - 24, 30)) {
-                selected = AutoActionModules.Category.values()[start + i];
-                moduleOffset = 0;
+                selected = AutoActionModules.Category.values()[i];
                 refreshModules();
                 return true;
             }
         }
         int mx = mainX(), my = mainY(), mw = mainW();
-        for (int i = 0; i < moduleRows() && moduleOffset + i < visibleModules.size(); i++) {
+        for (int i = 0; i < moduleRows() && i < visibleModules.size(); i++) {
             int cy = my + i * moduleRowH();
-            if (inside(mouseX, mouseY, mx, cy, mw, 54)) {
-                String moduleId = visibleModules.get(moduleOffset + i).id();
+            if (inside(mouseX, mouseY, mx, cy, mw, 38)) {
+                String moduleId = visibleModules.get(i).id();
                 if (AutoActionModules.implemented(moduleId)) AutoActionModules.toggle(moduleId);
                 return true;
             }
@@ -282,29 +269,6 @@ public final class AutoActionScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (inside(mouseX, mouseY, sideX(), sideY(), sideW(), sideH())) {
-            categoryWheel += verticalAmount;
-            int steps = (int) categoryWheel;
-            if (steps != 0) {
-                categoryOffset = Math.max(0, Math.min(
-                        AutoActionModules.Category.values().length - categoryRows(), categoryOffset - steps));
-                categoryWheel -= steps;
-            }
-            return true;
-        }
-        if (inside(mouseX, mouseY, mainX(), mainY() - 8, mainW(), mainBottom() - mainY())) {
-            moduleWheel += verticalAmount;
-            int steps = (int) moduleWheel;
-            if (steps != 0) {
-                moduleOffset = Math.max(0, Math.min(visibleModules.size() - moduleRows(), moduleOffset - steps));
-                moduleWheel -= steps;
-            }
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-    }
 
     private static String read(JsonObject obj, String key, String fallback) {
         try { return obj != null && obj.has(key) ? obj.get(key).getAsString() : fallback; }
