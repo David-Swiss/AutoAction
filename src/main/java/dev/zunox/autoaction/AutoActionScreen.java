@@ -41,7 +41,7 @@ public final class AutoActionScreen extends Screen {
     private int sideX() { return left() + 12; }
     private int sideY() { return top() + headerH() + 12; }
     private int sideH() { return panelH() - headerH() - footerH() - 24; }
-    private boolean showStatus() { return panelW() >= 850; }
+    private boolean showStatus() { return panelW() >= 850 && panelH() >= 560; }
     private int statusW() { return showStatus() ? Math.max(210, Math.min(270, panelW() / 4)) : 0; }
     private int mainX() { return left() + sideW() + 30; }
     private int mainW() { return panelW() - sideW() - statusW() - (showStatus() ? 58 : 42); }
