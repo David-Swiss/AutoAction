@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from progression import plan_progression
+from survival_tasks import build_task_plan
 from pathfinding import plan_local_path, keys_for_step
 from recipes import plan_crafting
 from skills import evaluate_skill_tree
@@ -751,6 +752,7 @@ def main():
                 request_bridge(token, {"type": "skill_status", "summary": skill_status[:160]})
                 last_skill_status = skill_status
             progression = plan_progression(state)
+            task_plan = build_task_plan(state, progression)
             progress_signature = (
                 profile["mode"],
                 progression["stage"],
@@ -823,9 +825,16 @@ def main():
             except (TypeError, ValueError):
                 decision = {"keys": [], "ticks": 1}
 
+            if task_plan["status"] == "emergency_stop":
+                decision = {"keys": [], "ticks": 1}
             action_name = decision.get("target") or (" + ".join(decision.get("keys", [])) if decision.get("keys") else "Warten / Beobachten")
-            if decision.get("target"):
+            if task_plan["status"] == "emergency_stop":
+                reason = "Sicherheitsstopp: " + task_plan["reason"]
+            elif decision.get("target"):
                 reason = "Feindliches Mob-Ziel in Reichweite; Zieltyp, Abstand und Ausrüstung geprüft."
+            elif task_plan["tasks"]:
+                next_task = task_plan["tasks"][0]
+                reason = "Nächster Ressourcen-Schritt: " + next_task["label"] + " (" + str(next_task["count"]) + ")"
             elif profile["mode"] == "economy":
                 reason = progression.get("economyFocus", "Bestätigte Economy-Daten prüfen.")
             else:
