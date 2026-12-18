@@ -100,10 +100,16 @@ public final class AutoActionScreen extends Screen {
             }
         }
         String summary = active + " / " + available + " VERFÜGBARE MODULE AKTIV";
-        g.text(font, summary, l + w - font.width(summary) - 20, t + 22, ACCENT, false);
+        if (w >= 760) {
+            g.text(font, summary, l + w - font.width(summary) - 20, t + 22, ACCENT, false);
+        }
         String updaterLabel = "AUTO-UPDATE: " + (AutoUpdater.enabled() ? "AN" : "AUS");
         int updaterColor = AutoUpdater.enabled() ? ACCENT : MUTED;
         g.text(font, updaterLabel, l + w - font.width(updaterLabel) - 20, t + 43, updaterColor, false);
+        if (w < 760) {
+            String compactSummary = active + "/" + available + " MODULE AKTIV";
+            g.text(font, compactSummary, l + w - font.width(compactSummary) - 20, t + 22, ACCENT, false);
+        }
 
         drawSidebar(g, mouseX, mouseY);
         drawModules(g, mouseX, mouseY);
@@ -135,9 +141,9 @@ public final class AutoActionScreen extends Screen {
 
     private void drawModules(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int x = mainX(), y = mainY(), w = mainW();
-        g.text(font, categoryLabel(selected).toUpperCase(), x, top() + 78, TEXT, false);
-        g.text(font, visibleModules.size() + " MODULE  •  MODULE UND STATUS", x, top() + 91, MUTED, false);
         refreshModules();
+        g.text(font, categoryLabel(selected).toUpperCase(), x, top() + 78, TEXT, false);
+        g.text(font, visibleModules.size() + " MODULE  •  STATUS UND STEUERUNG", x, top() + 91, MUTED, false);
         for (int i = 0; i < moduleRows() && i < visibleModules.size(); i++) {
             AutoActionModules.Module module = visibleModules.get(i);
             int cy = y + i * moduleRowH();
@@ -146,6 +152,7 @@ public final class AutoActionScreen extends Screen {
             boolean hover = inside(mouseX, mouseY, x, cy, w, 38);
             g.fill(x, cy, x + w, cy + 38, hover ? CARD_HOVER : CARD);
             g.fill(x, cy, x + w, cy + 1, BORDER);
+            if (enabled) g.fill(x, cy + 1, x + 2, cy + 37, ACCENT);
             g.text(font, module.name(), x + 13, cy + 11, TEXT, false);
             drawWrapped(g, module.description(), x + 13, cy + 29, Math.max(60, w - 105), 2, MUTED);
             if (available) {
@@ -182,7 +189,8 @@ public final class AutoActionScreen extends Screen {
         String updateState = AutoUpdater.status();
         g.text(font, "UPDATE  " + updateState, x, y + 84,
                 updateState.startsWith("Aktuell") ? ACCENT : MUTED, false);
-        g.text(font, "KLICK AUF AUTO-UPDATE OBEN RECHTS ZUM UMSCHALTEN", x, y + 101, MUTED, false);
+        g.text(font, "AUTO-UPDATE  •  " + (AutoUpdater.enabled() ? "AKTIV" : "PAUSIERT"), x, y + 101,
+                AutoUpdater.enabled() ? ACCENT : MUTED, false);
 
         int cy = y + 114;
         drawStatusItem(g, "AKTUELLER SCHRITT", read(status, "step", "Noch keine Agent-Daten"), x, cy, w, 3);
